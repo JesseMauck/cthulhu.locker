@@ -62,7 +62,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tsp{flex:1}
 .conn{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--hull);cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
 .lvl{height:42px;border-radius:10px;border:1px solid var(--line);background:var(--hull);padding:0 10px;font-size:14px;font-weight:600}
-.me{display:flex;align-items:center;gap:8px}
+.me{display:flex;align-items:center;gap:8px;cursor:pointer;border-radius:10px;padding:4px 6px}.me:hover{background:var(--hull2)}
 .me span{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--deep),var(--kelp2));display:grid;place-items:center;font-weight:700;font-size:13px}
 .me small{line-height:1.2;font-size:12px;color:var(--mute)}
 .me small b{display:block;color:var(--ink);font-size:13px}
@@ -462,6 +462,7 @@ tbody tr:hover{background:rgba(19,37,42,.5)}
 <div id="park" hidden></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><form class="mbox" id="mForm"><h2 id="mTitle"></h2><div class="form" id="mBody"></div><div class="mfoot"><button type="button" class="btn" data-act="mclose">Cancel</button><button class="btn pri" type="submit" id="mOk">Save</button></div></form></div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="keys" id="acct" hidden role="dialog" aria-modal="true" aria-labelledby="acctT"><div></div></div>
 <div class="keys" id="keys" hidden role="dialog" aria-modal="true" aria-labelledby="keysT"><div><h2 id="keysT">Keyboard shortcuts</h2><dl><dt><span class="kbd">Ctrl</span> <span class="kbd">K</span> or <span class="kbd">/</span></dt><dd>Search everything</dd><dt><span class="kbd">↑</span> <span class="kbd">↓</span> <span class="kbd">Enter</span></dt><dd>Move through and open results</dd><dt><span class="kbd">g</span> then <span class="kbd">b m w t s</span></dt><dd>Go to Bridge, Maintenance, Work requests, Training, Supply</dd><dt><span class="kbd">?</span></dt><dd>Show this list</dd><dt><span class="kbd">Esc</span></dt><dd>Close dialogs and menus</dd><dt>In the twin</dt><dd>Select the 3D view, then WASD, Q/E, +/−, 1–5, R</dd></dl><button class="btn pri" data-act="keys">Close</button></div></div>
 <input type="file" id="fileIn" multiple hidden>
 
@@ -1076,6 +1077,48 @@ function runner(){
 const procText=p=>[p.title.toUpperCase(),`System: ${A(p.sys).name}  Time: ${p.time}  Crew: ${p.crew}  (illustrative prototype content)`,'',...[...p.warn,...p.caut].map(w=>`${w.l}: ${w.t}`),'','TOOLS: '+p.tools.join('; '),'PARTS: '+p.parts.map(x=>`${x.n} ${x.pn} x${x.q}`).join('; '),'',...p.steps.map((s,i)=>`[ ] ${i+1}. ${s.t}\n    ${s.d}${s.tip?`\n    TIP (${s.tip.by}): ${s.tip.x}`:''}`),'','Sources: '+p.src.join('; '),'Signed: __________  Date: __________'].join('\n');
 
 /*QUEUE*/
+/* ---------- cloud: Supabase sign-in, load and save shared state, live updates ---------- */
+// Publishable values only (safe in a browser). Data access is enforced by row-level security.
+const CLOUD={url:'https://schimtauenhsfxnwocca.supabase.co',key:'sb_publishable_szMIzuFHTsJV9m-dUVub7w_2PWnBL89',api:'https://api-production-c060a1dc.up.railway.app'};
+const CL={sb:null,user:null,profile:null,st:'off',msg:'',ch:null};
+async function sbLoad(){if(CL.sb)return CL.sb;if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js');
+ let store;try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){const m={};store={getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v},removeItem:k=>{delete m[k]}}}
+ CL.sb=window.supabase.createClient(CLOUD.url,CLOUD.key,{auth:{storage:store,persistSession:true,autoRefreshToken:true}});
+ CL.sb.auth.onAuthStateChange((ev,s)=>{CL.user=s?.user||null;if(ev==='SIGNED_OUT'){CL.profile=null;CL.st='off';cloudUnsub();acctChip();render()}});return CL.sb}
+async function cloudStart(){try{const sb=await sbLoad();const {data}=await sb.auth.getSession();if(data.session){CL.user=data.session.user;await cloudPull()}}catch(e){console.warn('cloud',e)}acctChip()}
+async function cloudPull(){const sb=CL.sb;CL.st='sync';acctChip();
+ try{const [p,t,r]=await Promise.all([sb.from('profiles').select('*').eq('id',CL.user.id).maybeSingle(),sb.from('tasks').select('id,status,owner_key'),sb.from('training_records').select('*')]);
+  const err=p.error||t.error||r.error;if(err)throw err;CL.profile=p.data;
+  t.data.forEach(x=>{const k=S.tasks.find(y=>y.id===x.id);if(k){k.status=x.status;if(x.owner_key)k.owner=x.owner_key}});
+  const trn={};r.data.forEach(x=>{trn[x.person_key+'|'+x.course_id]={...(x.completed_on?{done:x.completed_on}:{}),...(x.progress!=null&&!x.completed_on?{prog:x.progress}:{}),...(x.scheduled_on?{sch:x.scheduled_on}:{})}});if(r.data.length)S.trn=trn;
+  CL.st='on';CL.msg='';save();cloudSub()}catch(e){CL.st='err';CL.msg=e.message||String(e)}acctChip();render()}
+function cloudSub(){cloudUnsub();CL.ch=CL.sb.channel('locker').on('postgres_changes',{event:'*',schema:'public',table:'tasks'},p=>{const x=p.new;const k=S.tasks.find(y=>y.id===x?.id);if(k){k.status=x.status;if(x.owner_key)k.owner=x.owner_key;render()}})
+ .on('postgres_changes',{event:'*',schema:'public',table:'training_records'},p=>{const x=p.new;if(!x?.person_key)return;S.trn[x.person_key+'|'+x.course_id]={...(x.completed_on?{done:x.completed_on}:{}),...(x.progress!=null&&!x.completed_on?{prog:x.progress}:{}),...(x.scheduled_on?{sch:x.scheduled_on}:{})};render()}).subscribe()}
+function cloudUnsub(){if(CL.ch){CL.sb.removeChannel(CL.ch);CL.ch=null}}
+const cloudOn=()=>CL.st==='on'&&CL.user;
+async function cloudTask(t){if(!cloudOn())return;const {error}=await CL.sb.from('tasks').update({status:t.status,owner_key:ownerOf(t)}).eq('id',t.id);if(error)toast('Not saved to the shared record: '+error.message)}
+async function cloudTrn(key,signed){if(!cloudOn())return;const [person_key,course_id]=key.split('|'),r=S.trn[key]||{};
+ const row={person_key,course_id,completed_on:r.done||null,progress:r.done?null:(r.prog??null),scheduled_on:r.sch||null,signed_off_by:signed?CL.user.id:null};
+ const {error}=await CL.sb.from('training_records').upsert(row);if(error)toast(/row-level|policy/i.test(error.message)?'Only supervisors can record training':'Not saved: '+error.message)}
+function acctChip(){const m=$('.me');if(!m)return;const n=CL.profile?.display_name||CL.user?.email||'';
+ m.innerHTML=cloudOn()?`<span>${esc((n[0]||'?').toUpperCase())}</span><small><b>${esc(n)}</b>${esc(CL.profile?.role||'')} · shared record</small>`:`<span>RM</span><small><b>ABE1 R. Marsh</b>${CL.st==='sync'?'Syncing…':'Demo data · sign in'}</small>`;
+ m.setAttribute('role','button');m.tabIndex=0;m.title=cloudOn()?'Account':'Sign in to the shared record'}
+function acctOpen(mode){const d=$('#acct');d.hidden=false;const on=cloudOn();
+ d.querySelector('div').innerHTML=on?`<h2 id="acctT">Signed in</h2><p class="sub">${esc(CL.user.email)} · role: <b>${esc(CL.profile?.role||'?')}</b></p><p class="sub">Task owners, task status and training records now save to the shared database, and changes from other people appear live. Everything else is still local sample data.</p>
+  <div class="meta" style="margin:12px 0"><div><small>Database</small>Supabase (row-level security)</div><div><small>API and MCP</small><span class="mono" style="font-size:12px">${esc(CLOUD.api)}</span></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="acct:token">Copy my access token (for MCP)</button><button class="btn" data-act="acct:out">Sign out</button><button class="btn pri" data-act="acct:close">Done</button></div>`
+ :`<h2 id="acctT">${mode==='up'?'Create an account':'Sign in'}</h2><p class="sub">Sign in to share owners, task status and training records across the crew. The first account becomes the admin. Use sample data only: this prototype is not for real Navy information.</p>
+  <form id="acctF" class="form" style="margin-top:10px">${mode==='up'?'<label>Name<input name="n" autocomplete="name" required></label>':''}<label>Email<input name="e" type="email" autocomplete="email" required></label><label>Password<input name="p" type="password" autocomplete="${mode==='up'?'new-password':'current-password'}" minlength="8" required></label>
+  <p class="sub" id="acctMsg" role="alert">${esc(CL.msg)}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${mode==='up'?'Create account':'Sign in'}</button><button class="btn" type="button" data-act="acct:${mode==='up'?'in':'up'}">${mode==='up'?'I have an account':'Create an account'}</button><button class="btn" type="button" data-act="acct:close">Cancel</button></div></form>`;
+ const f=$('#acctF');if(f){f.querySelector('input').focus();f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),msg=$('#acctMsg');msg.textContent=mode==='up'?'Creating…':'Signing in…';
+  try{const sb=await sbLoad();const r=mode==='up'?await sb.auth.signUp({email:fd.get('e'),password:fd.get('p'),options:{data:{display_name:fd.get('n')}}}):await sb.auth.signInWithPassword({email:fd.get('e'),password:fd.get('p')});
+   if(r.error)throw r.error;if(mode==='up'&&!r.data.session){msg.textContent='Check your email to confirm the account, then sign in.';return}
+   CL.user=r.data.user;await cloudPull();acctOpen();toast('Signed in: shared record connected')}catch(err){msg.textContent=err.message||String(err)}}}
+ else d.querySelector('.btn.pri')?.focus()}
+async function acctAct(a){if(a==='close'){$('#acct').hidden=true;return}if(a==='in'||a==='up')return acctOpen(a);
+ if(a==='out'){await CL.sb?.auth.signOut();$('#acct').hidden=true;toast('Signed out. Showing demo data.');return}
+ if(a==='token'){const {data}=await CL.sb.auth.getSession();try{await navigator.clipboard.writeText(data.session.access_token);toast('Access token copied. It expires in about an hour.')}catch(e){toast('Copy failed in this browser')}}}
+
 /* ---------- action queue: who owns what ---------- */
 const PEOPLE=[['marsh','ABE1 R. Marsh','V-2 work center supervisor'],['halsey','ABE1 Halsey','AAG work center'],['gilman','GM1 Gilman','Weapons elevator work center'],['carter','ABF1 Carter','V-4 fuels work center'],['whateley','MM1 Whateley','Auxiliaries work center'],['pickman','EM1 Pickman','Electrical work center'],['derby','FC1 Derby','Combat systems work center'],['ward','LT J. Ward','Repair officer'],['akers','LCDR K. Akers',"Ship's Maintenance Manager"],['co','CAPT E. Upton','Commanding officer'],['tycom','CDR S. Armitage','TYCOM maintenance (AIRFOR)'],['pe','Mr. W. Dyer','MARMC port engineer'],['ko','Ms. D. Price','Contracting officer'],['cor','Mr. T. Lee',"Contracting officer's representative"],['issm','Ms. A. Keziah','ISSM'],['sup','Mr. H. West','Ship superintendent'],['ddg','GSM1 Sargent','DDG-X gas turbine work center'],['ffg','EN2 Hutchinson','FFG-X auxiliaries work center']];
 const PN=k=>PEOPLE.find(p=>p[0]===k)||['?','Unassigned',''];
@@ -1240,6 +1283,7 @@ V.debrief=()=>{const r=S.run;return `<div class="head"><div><h1>Debrief</h1><p>C
  <label class="chk full"><input id="dbTip" type="checkbox" checked>Share my note as a fleet tip (reviewed before it reaches other ships)</label></div><div class="mfoot"><button class="btn pri" type="submit">Save debrief</button></div></form>
  <div class="card"><h2>Recent debriefs</h2>${S.debriefs.slice().reverse().map(d=>`<div class="q"><i>${esc(d.out)}</i><span><b>${esc(A(d.asset).name)}</b> · ${esc(d.note||d.cause)}</span></div>`).join('')||'<p class="sub">None yet in this session.</p>'}</div>`};
 V.sync=()=>`<div class="head"><div><h1>Edge and sync</h1><p>Offline-first sync, cyber patching and software versions across C6ISR systems</p></div></div>
+ <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><h2>Shared record</h2><p class="sub" style="margin:2px 0 0">${cloudOn()?`Signed in as ${esc(CL.user.email)} (${esc(CL.profile?.role||'')}). Task owners, status and training save to Supabase and update live; the API and MCP server run on Railway.`:CL.st==='err'?'Could not reach the shared record: '+esc(CL.msg):'Not signed in. You are working on demo data stored only in this browser.'}</p></div><button class="btn ${cloudOn()?'':'pri'}" data-act="acctopen">${cloudOn()?'Account':'Sign in'}</button></div>
  <div class="grid g2"><div class="card"><h2>Connectivity</h2><p class="sub">Simulate this ship's link</p><div class="seg">${[['online','Connected'],['dil','Low bandwidth'],['offline','Disconnected']].map(([k,l])=>`<button class="${S.conn===k?'on':''}" data-act="conn:${k}">${l}</button>`).join('')}</div>
  <div class="meta" style="margin-top:16px"><div><small>Node</small>Shipboard edge server</div><div><small>Model</small>Quantized, on device</div><div><small>Telemetry</small>${S.sensors.length} sensors, summarised locally</div><div><small>Mode</small>${S.conn==='online'?'Full sync':S.conn==='dil'?'Compressed deltas':'Store and forward'}</div></div>
  <div class="prog" style="margin-top:8px"><div class="bar"><i id="syncBar" style="width:0%"></i></div><button class="btn pri" data-act="syncnow" ${S.conn==='offline'||!S.queue.length?'disabled':''}>Sync now</button></div></div>
@@ -1263,7 +1307,7 @@ function tmeta(t){const a=A(t.asset),p=a?.p||'',num=t.id.replace(/\D/g,'');let l
 /* ---------- digital twin: 3D shipyard (three.js r128) ---------- */
 const TW={el:null,ready:false,failed:false,loading:false,visible:false,mode:'physical',sel:null,api:null};
 const hx=h=>h>=85?'#2fd08a':h>=65?'#3a9ee6':h>=50?'#e9bf55':'#ff6b6b';
-const TWIN_SYS={ARR:[-122,21.6,-14],LCH:[132,21.6,2],WELV:[30,4,4],FUEL:[-30,-6,-12],PROP:[-152,-7,14],CMB:[-44,56,31],AELV:[50,9,44],ELEC:[-10,-2,6],AUX:[-120,0,-8],VCHT:[-70,2,10],DECK:[112,22,-8],HAB:[-20,12,-10]};
+const TWIN_SYS={ARR:[-122,21.6,-14],LCH:[132,21.6,2],WELV:[30,2,4],FUEL:[-30,-7,-8],PROP:[-140,-1,9],CMB:[-44,56,31],AELV:[50,9,44],ELEC:[2,-1,8],AUX:[-118,-1,-6],VCHT:[-70,6,6],DECK:[112,22,-8],HAB:[-26,6,-4]};
 const TWIN_OFF={ARR:[-40,28,48],LCH:[46,24,52],WELV:[50,22,66],FUEL:[46,18,66],PROP:[32,-3,24],CMB:[48,14,64],AELV:[44,10,50],VCHT:[48,20,66],ELEC:[46,18,66],AUX:[46,18,66],DECK:[50,26,50],HAB:[46,20,66]};
 const INSIDE=['WELV','FUEL','VCHT','HAB','ELEC','AUX'];
 const YARD=[
@@ -1328,9 +1372,10 @@ function twinPanel(){
  <h3>Records</h3><ul class="tl">${a.hist.map(h=>`<li style="--c:${h.k==='Corrective'?'var(--coral)':h.k==='Predictive'?'var(--sea)':h.k==='Condition-based'?'var(--brass)':'var(--kelp)'}"><b>${esc(h.k)} · ${esc(h.d)}</b><small>${esc(h.x)}</small><small>${esc(h.by)}</small></li>`).join('')}</ul>`;
 }
 function twinSelect(id){
- TW.sel=id;if(INSIDE.includes(id)&&TW.mode==='physical'){TW.mode='xray';TW.api?.setMode('xray');toast('Below deck: switched to X-ray view')}
- const p=TWIN_SYS[id]||YARD.find(y=>y.id===id)?.p;const o=TWIN_OFF[id]||[60,40,70];
- if(p&&TW.api)TW.api.fly([p[0]+o[0],p[1]+o[1],p[2]+o[2]],p);
+ TW.sel=id;const hasRoom=TW.api?.rooms?.includes(id);
+ if((INSIDE.includes(id)||(hasRoom&&id!=='DECK'))&&TW.mode==='physical'){TW.mode='xray';TW.api?.setMode('xray');toast('Inside the hull: X-ray view, compartment shown')}
+ if(hasRoom){TW.api.showRoom(id,true)}else{const p=TWIN_SYS[id]||YARD.find(y=>y.id===id)?.p;const o=TWIN_OFF[id]||[60,40,70];
+ TW.api?.showRoom(null);if(p&&TW.api)TW.api.fly([p[0]+o[0],p[1]+o[1],p[2]+o[2]],p)}
  twinHud();
 }
 
@@ -1645,6 +1690,153 @@ function buildTwin(){
   const rot=(keys.has('q')?1:0)-(keys.has('e')?1:0);if(rot){const o=cam.position.clone().sub(ctl.target);o.applyAxisAngle(up,rot*dt*1.2);cam.position.copy(ctl.target).add(o)}
   const z=(keys.has('+')||keys.has('=')?1:0)-(keys.has('-')||keys.has('_')?1:0);if(z){const o=cam.position.clone().sub(ctl.target);o.multiplyScalar(1-z*dt*1.3);if(o.length()>ctl.minDistance&&o.length()<ctl.maxDistance)cam.position.copy(ctl.target).add(o)}};
  const goWp=id=>{const w=WPS.find(x=>x[0]===id);if(w)fly(w[2],w[3])};
+ /* ---------- ticket rooms: a built compartment for each system, shown when you zoom in ---------- */
+ const RM={},roomG=new T.Group();sc.add(roomG);
+ const rL=new T.PointLight('#fff3dc',1.05,40,1.8);rL.visible=false;sc.add(rL);const rL2=new T.PointLight('#cfe8ff',.55,36,1.8);rL2.visible=false;sc.add(rL2);
+ const rm=(c,r=.7,m=.15,e)=>{const o=new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});if(e){o.emissive=new T.Color(e[0]);o.emissiveIntensity=e[1]}return o};
+ const R_={floor:rm('#4a5257',.85,.3),wall:rm('#a9b1b5',.85,.05),wall2:rm('#87929a',.85,.1),beam:rm('#7a848a',.6,.5),white:rm('#d3d9dc',.5,.1),steel:rm('#9aa3a8',.35,.8),dark:rm('#2c3236',.6,.4),glass:rm('#1d3a46',.1,.6,['#1b5a70',.35]),blue:rm('#2f5d8a',.7,.05),navy:rm('#22344a',.8,.05),olive:rm('#5b6440',.6,.3),yel:rm('#d8b02a',.5,.2),red:rm('#b8322a',.5,.2),orange:rm('#d9762b',.5,.3),soot:rm('#1a1715',1,0),pipe:rm('#7f8f96',.4,.7),pipeG:rm('#4f7f5a',.5,.4),pipeB:rm('#3d6c94',.5,.4),cab:rm('#8d989e',.45,.5),cream:rm('#bdb6a2',.7,.05),coverall:rm('#3a5f8f',.8,0),skin:rm('#c49a7a',.8,0),led:rm('#1a1a1a',.5,0,['#3ddc97',1.4]),ledR:rm('#1a1a1a',.5,0,['#ff4d3d',1.6]),scr:rm('#0d1b22',.3,0,['#2fb7d8',.9]),frost:rm('#eef6fb',.3,.2,['#9fd3ff',.15]),hot:rm('#6b2a12',.6,.3,['#ff6a1a',.9])};
+ const issueMat=new T.MeshBasicMaterial({color:'#ff4d3d',transparent:true,opacity:.9,depthTest:false});const issueFill=new T.MeshBasicMaterial({color:'#ff4d3d',transparent:true,opacity:.14,depthWrite:false});
+ const edgeMat=new T.LineBasicMaterial({color:'#5fe0ff',transparent:true,opacity:.55});
+ const room=(id,[x,y,z],o={})=>{const L=o.L||16,D=o.D||10,H=o.H||4.6,g=new T.Group();g.position.set(x,y,z);g.visible=false;roomG.add(g);
+  const B=(w,h,d,m,px,py,pz,ry=0)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);b.rotation.y=ry;b.castShadow=true;g.add(b);return b};
+  const C=(rt,rb,h,m,px,py,pz,ax='y',seg=18)=>{const c=new T.Mesh(new T.CylinderGeometry(rt,rb,h,seg),m);c.position.set(px,py,pz);if(ax==='x')c.rotation.z=Math.PI/2;if(ax==='z')c.rotation.x=Math.PI/2;c.castShadow=true;g.add(c);return c};
+  const S=(r,m,px,py,pz)=>{const s=new T.Mesh(new T.SphereGeometry(r,16,12),m);s.position.set(px,py,pz);g.add(s);return s};
+  const TOR=(r,t,m,px,py,pz,ax='z')=>{const s=new T.Mesh(new T.TorusGeometry(r,t,8,24),m);s.position.set(px,py,pz);if(ax==='x')s.rotation.y=Math.PI/2;if(ax==='y')s.rotation.x=Math.PI/2;g.add(s);return s};
+  const pipe=(pts,r,m)=>{for(let i=1;i<pts.length;i++){const a=new T.Vector3(...pts[i-1]),b=new T.Vector3(...pts[i]),len=a.distanceTo(b),c=new T.Mesh(new T.CylinderGeometry(r,r,len,10),m);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());g.add(c);if(i<pts.length-1)S(r*1.15,m,...pts[i])}};
+  const person=(px,pz,ry=0,m=R_.coverall,kneel)=>{const p=new T.Group();p.position.set(px,0,pz);p.rotation.y=ry;const h=kneel?.55:1;
+   const leg=(dx)=>{const l=new T.Mesh(new T.CylinderGeometry(.11,.1,.85*h,8),m);l.position.set(dx,.42*h,0);p.add(l)};leg(-.12);leg(.12);
+   const t=new T.Mesh(new T.CylinderGeometry(.24,.2,.75,10),m);t.position.y=.85*h+.38;p.add(t);const hd=new T.Mesh(new T.SphereGeometry(.15,12,10),R_.skin);hd.position.y=.85*h+.9;p.add(hd);
+   const hat=new T.Mesh(new T.SphereGeometry(.165,12,8,0,Math.PI*2,0,Math.PI/2),R_.yel);hat.position.y=.85*h+.93;p.add(hat);
+   [-1,1].forEach(s=>{const a=new T.Mesh(new T.CylinderGeometry(.07,.06,.7,8),m);a.position.set(s*.3,.85*h+.35,.15);a.rotation.x=-.7;p.add(a)});g.add(p);return p};
+  // shell: deck plate with tread, back and side bulkheads cut low at the front, overhead beams, cyan outline
+  B(L,.2,D,R_.floor,0,-.1,0).receiveShadow=true;
+  const tread=new T.Mesh(new T.PlaneGeometry(L-.4,D-.4),new T.MeshStandardMaterial({color:'#6c767b',roughness:.9,metalness:.3,transparent:true,opacity:.35}));tread.rotation.x=-Math.PI/2;tread.position.y=.01;g.add(tread);
+  B(L,H,.18,R_.wall,0,H/2,-D/2);B(.18,H,D,R_.wall2,-L/2,H/2,0);B(.18,H,D,R_.wall2,L/2,H/2,0);
+  for(let i=-L/2+1;i<L/2;i+=2.5){B(.18,.35,D,R_.beam,i,H-.18,0);B(.12,H,.12,R_.beam,i,H/2,-D/2+.15)}
+  B(L,.1,.4,R_.yel,0,.05,D/2-.2);
+  const el=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(L,H,D)),edgeMat);el.position.y=H/2;g.add(el);
+  const lamp=(px,pz)=>{B(1.2,.08,.25,rm('#ffffff',.3,0,['#fff6e0',1.2]),px,H-.4,pz)};for(let i=-L/2+2;i<L/2;i+=4)lamp(i,0);
+  const issues=[];const flag=(obj,pad=.25)=>{g.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(obj),s=bb.getSize(new T.Vector3()),c=bb.getCenter(new T.Vector3());g.worldToLocal(c);
+   const f=new T.Mesh(new T.BoxGeometry(s.x+pad,s.y+pad,s.z+pad),issueFill);f.position.copy(c);g.add(f);const e=new T.LineSegments(new T.EdgesGeometry(f.geometry),issueMat);e.position.copy(c);e.renderOrder=9;g.add(e);
+   const ring=new T.Mesh(new T.TorusGeometry(Math.max(s.x,s.z)*.6+.4,.06,8,40),issueMat);ring.rotation.x=Math.PI/2;ring.position.set(c.x,c.y-s.y/2+.05,c.z);ring.renderOrder=9;g.add(ring);issues.push(ring,e)};
+  RM[id]={g,L,D,H,issues,cam:o.cam||[0,H*.78,D/2+L*.55],look:o.look||[0,H*.36,-D*.18]};
+  return {B,C,S,TOR,pipe,person,flag,L,D,H,g};
+ };
+ // Main laundry and fire-damaged berthing (2nd deck)
+ {const {B,C,S,pipe,person,flag,H}=room('HAB',[-26,3,-4],{L:20});
+  for(let i=0;i<5;i++){const x=-8.6+i*1.9,burnt=i===1,w=B(1.6,1.75,1.4,burnt?R_.soot:R_.white,x,.88,-4.1);C(.48,.48,.08,burnt?R_.soot:R_.glass,x,.95,-3.38,'z');B(1.5,.22,.06,R_.dark,x,1.62,-3.38);if(burnt){flag(w);B(1.9,2.6,.02,R_.soot,x,1.4,-4.9)}}
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++){B(1.3,1.1,1.2,R_.cream,-8.4+i*1.5,.56+j*1.15,1.2);C(.38,.38,.06,R_.glass,-8.4+i*1.5,.6+j*1.15,1.83,'z')}
+  B(3.6,.08,1.3,R_.steel,-3,.95,-1.2);[-1.6,1.6].forEach(dx=>[-.55,.55].forEach(dz=>B(.08,.95,.08,R_.steel,-3+dx,.47,-1.2+dz)));B(2.6,.25,.9,R_.blue,-3,1.12,-1.2);
+  [[-5.4,2.4],[-1,2.8]].forEach(([x,z])=>{B(1,.9,.7,R_.steel,x,.55,z);B(.9,.5,.6,R_.blue,x,1.15,z);[-.4,.4].forEach(d=>C(.08,.08,.06,R_.dark,x+d,.08,z+.3,'x'))});
+  B(.25,H,6.6,R_.wall2,1,H/2,-1.6);
+  for(let r=0;r<2;r++)for(let k=0;k<3;k++)for(let lv=0;lv<3;lv++){const x=3.2+k*2.2,z=-3.6+r*3.2;B(2,.07,.85,R_.steel,x,.35+lv*1.15,z);B(1.9,.14,.8,lv===2&&k===0&&r===0?R_.soot:R_.navy,x,.46+lv*1.15,z)}
+  [[2.4,-4.4],[9.2,-4.4]].forEach(([x,z])=>B(.6,3.2,.5,R_.cab,x,1.6,z));
+  B(19,.55,.7,R_.steel,0,H-.75,-3.6);const d=B(3,.6,.75,R_.soot,-6.5,H-.75,-3.6);d.rotation.z=.12;
+  for(let i=0;i<5;i++)pipe([[-7+i*.3,H-.4,-2.9],[-7.1+i*.35,H-1.3-i*.12,-2.6]],.025,i%2?R_.red:R_.dark);
+  person(-6.2,-1.9,.4);person(4.5,.6,-1.2,R_.orange);
+ }
+ // Vacuum sewage collection (VCHT)
+ {const {B,C,S,TOR,pipe,person,flag,H}=room('VCHT',[-70,3,6],{L:18});
+  [-3.2,1.2].forEach(x=>{C(1.05,1.05,4,R_.white,x,1.35,-3,'x');S(1.05,R_.white,x-2,1.35,-3);S(1.05,R_.white,x+2,1.35,-3);[-1.4,1.4].forEach(d=>B(.3,.5,1.8,R_.dark,x+d,.25,-3))});
+  for(let i=0;i<3;i++){const x=5+i*1.4;B(1,.7,1,R_.pipeG,x,.55,-3.6);C(.32,.32,.9,R_.pipeG,x,1.2,-3.6,'z');B(.4,.4,.2,R_.dark,x,1.25,-3)}
+  for(let k=0;k<4;k++)pipe([[-8.6,H-.6-k*.28,-1.8+k*.5],[8.6,H-.6-k*.28,-1.8+k*.5]],.12,k===1?R_.pipeB:R_.pipe);
+  pipe([[-3.2,H-.88,-1.3],[-3.2,2.5,-1.3],[-3.2,2.5,-2.3]],.12,R_.pipe);pipe([[1.2,H-.6,-1.8],[1.2,2.5,-1.8],[1.2,2.5,-2.3]],.12,R_.pipe);
+  const clog=C(.2,.2,3,R_.hot,-2.4,H-.88,-1.3,'x');flag(clog,.35);
+  B(.2,2.4,5,R_.wall2,-5.6,1.2,1.4);for(let i=0;i<4;i++){const z=-.2+i*1.1;B(.55,.4,.6,R_.white,-7.6,.2,z);C(.25,.2,.35,R_.white,-7.4,.55,z);B(.3,.7,.12,R_.white,-7.95,.75,z)}
+  B(1.1,.8,.8,R_.yel,4.5,.5,2.2);C(.32,.32,.8,R_.blue,4.3,1.3,2.2);pipe([[4.9,.9,2.2],[5.5,.3,1.2],[2.6,.15,-.4],[1.8,.9,-1.9]],.05,R_.dark);
+  person(-1.6,.4,.3);person(3.2,1.6,-.8,R_.orange,1);
+ }
+ // Weapons elevator trunk (AWE 3), lower stage up to the flight deck
+ {const {B,C,S,TOR,pipe,person,flag,H,g}=room('WELV',[30,-4,4],{L:14,cam:[0,7,15],look:[0,6.5,-2]});
+  const top=24;[[-1.9,-4.4],[1.9,-4.4],[-1.9,-.6],[1.9,-.6]].forEach(([x,z])=>B(.22,top,.22,R_.steel,x,top/2,z));
+  for(let y=0;y<top;y+=3)[-4.4,-.6].forEach(z=>B(4,.1,.1,R_.beam,0,y,z));
+  const plat=new T.Group();g.add(plat);plat.position.y=7.2;const pl=new T.Mesh(new T.BoxGeometry(3.6,.25,3.6),R_.dark);pl.position.set(0,0,-2.5);plat.add(pl);
+  for(let i=0;i<3;i++){const b=new T.Mesh(new T.CylinderGeometry(.22,.22,2.4,14),R_.olive);b.rotation.z=Math.PI/2;b.position.set(0,.5+i*.0,-3.6+i*1.1);plat.add(b);const n=new T.Mesh(new T.ConeGeometry(.22,.6,14),R_.olive);n.rotation.z=-Math.PI/2;n.position.set(1.5,.5,-3.6+i*1.1);plat.add(n)}
+  RM.WELV_plat=plat;
+  [0,7,14,21].forEach((y,i)=>{B(.2,2.6,.2,R_.yel,-1.7,y+1.3,-.4);B(.2,2.6,.2,R_.yel,1.7,y+1.3,-.4);B(3.6,.2,.2,R_.yel,0,y+2.6,-.4);const dr=B(1.6,2.4,.08,i===2?R_.red:R_.cab,i===2?-1:-.85,y+1.2,-.3);if(i===2){const sw=B(.3,.3,.25,R_.ledR,1.55,y+1.2,-.2);flag(sw,.5)}});
+  B(2.6,1.4,2,R_.pipeG,0,top+.7,-2.5);C(.6,.6,2.4,R_.steel,0,top-.3,-2.5,'x');[-.6,.6].forEach(dx=>pipe([[dx,top-.6,-2.5],[dx,7.5,-2.5]],.03,R_.dark));
+  for(let k=0;k<3;k++)for(let j=0;j<3;j++){B(.3,1.7,.3,R_.steel,-6+k*1.6,.85,-3.8+j*0);}
+  for(let k=0;k<6;k++){C(.2,.2,2,R_.olive,-5.2+(k%3)*1.3,.4+Math.floor(k/3)*.5,-3.8,'z')}
+  B(.8,1.4,.4,R_.cab,4,1.2,-.2);B(.6,.4,.05,R_.scr,4,1.5,0);
+  person(3.2,1.2,-.6);person(-1.2,1.6,.4,R_.red);
+ }
+ // Advanced arresting gear below the landing area
+ {const {B,C,S,TOR,pipe,person,flag,H}=room('ARR',[-122,15.4,-10],{L:18});
+  C(1.5,1.5,3,R_.dark,-4,1.7,-2.8,'x');for(let i=0;i<9;i++)TOR(1.52,.05,R_.steel,-5.4+i*.35,1.7,-2.8,'x');C(1.1,1.1,2.2,R_.pipeB,-.9,1.4,-2.8,'x');B(1.2,.5,2.6,R_.dark,-2,.25,-2.8);
+  const tw=C(1.1,1.1,2.6,R_.hot,4.2,1.3,-2.6);S(1.1,R_.hot,4.2,2.6,-2.6);flag(tw,.4);B(1.8,1.2,1,R_.pipe,6.6,.8,-2.8);pipe([[5.2,1.8,-2.6],[6,1.8,-2.6],[6,1.2,-2.8]],.14,R_.pipeG);pipe([[5.2,.8,-2.6],[6.2,.6,-2.3]],.14,R_.pipeB);
+  [-7,-6].forEach((x,i)=>{TOR(.7,.14,R_.steel,x,2.6+i*.4,-1);C(.12,.12,.5,R_.dark,x,2.6+i*.4,-1,'z')});pipe([[-5.4,3.2,-2.8],[-7,3.3,-1],[-6,3,-1],[-6,H+.2,-1]],.04,R_.dark);
+  B(1.4,1.1,.7,R_.cab,1.8,.6,2.4);B(1,.5,.05,R_.scr,1.8,1,2.76);person(.8,2.4,2.8);person(3,0,.6,R_.orange);
+ }
+ // EMALS power conversion and energy storage, under catapult 2
+ {const {B,C,S,TOR,pipe,person,flag,H}=room('LCH',[130,15.4,0],{L:20});
+  for(let i=0;i<9;i++){const x=-8+i*1.25,bad=i===3||i===4,c=B(1.1,2.5,.9,bad?R_.soot:R_.cab,x,1.25,-4.3);for(let k=0;k<6;k++)B(.7,.04,.05,R_.dark,x,.6+k*.3,-3.83);B(.12,.12,.05,bad?R_.ledR:R_.led,x+.35,2.2,-3.83);if(i===3)flag(c,.3)}
+  [3.6,7].forEach(x=>{C(1.2,1.2,2.8,R_.pipeB,x,1.3,-2.6,'x');TOR(1.22,.08,R_.steel,x-1.2,1.3,-2.6,'x');TOR(1.22,.08,R_.steel,x+1.2,1.3,-2.6,'x');B(2.6,.3,1.8,R_.dark,x,.15,-2.6)});
+  for(let k=0;k<3;k++)B(19,.12,.6,k===1?R_.orange:R_.dark,0,H-.7-k*.25,-3.4+k*.7);
+  B(19,.4,1.2,R_.steel,0,H+.1,1.2);for(let i=0;i<14;i++)B(1,.15,.9,R_.pipeB,-9+i*1.35,H-.15,1.2);
+  B(1.4,.9,1,R_.pipeB,-7.5,.45,2.2);pipe([[-7,.9,2.2],[-7,H-.5,1.8],[-3,H-.5,-3.6]],.08,R_.pipeB);
+  person(-4.1,-2.6,3.1);person(-2.6,-2.4,2.6,R_.orange,1);
+ }
+ // JP-5 pump room (4th deck / tanks)
+ {const {B,C,S,TOR,pipe,person,flag,H}=room('FUEL',[-30,-10,-8],{L:16});
+  for(let i=0;i<3;i++){const x=-5+i*2.2,f=C(.65,.65,2.4,i===1?R_.yel:R_.pipe,x,1.4,-3.6);S(.65,i===1?R_.yel:R_.pipe,x,2.6,-3.6);B(.3,.4,.3,R_.dark,x,.1,-3.6);if(i===1)flag(f,.3);C(.06,.06,.4,R_.glass,x+.66,1.2,-3.6)}
+  [2.4,4.8].forEach(x=>{B(1.4,.6,.8,R_.dark,x,.3,-3);C(.38,.38,.9,R_.pipeG,x-.25,.9,-3,'x');C(.3,.3,.5,R_.yel,x+.55,.85,-3,'x')});
+  for(let k=0;k<3;k++)pipe([[-7.6,H-1-k*.35,-4.6],[7.6,H-1-k*.35,-4.6]],.14,R_.yel);
+  for(let i=0;i<3;i++)pipe([[-5+i*2.2,2.6,-3.6],[-5+i*2.2,H-1,-4.6]],.1,R_.yel);
+  [[-6,H-1,-4.3],[0,H-1.35,-4.3],[5,H-1.7,-4.3]].forEach(p=>{TOR(.25,.04,R_.red,p[0],p[1],p[2]+.3);B(.2,.3,.3,R_.dark,...p)});
+  B(.8,1.1,.5,R_.cab,6.4,.6,1);C(.12,.12,.4,R_.glass,6.4,1.3,1.3);person(.9,-1.6,.5);
+ }
+ // Main machinery room: reduction gear 2 and shafting
+ {const {B,C,S,TOR,pipe,person,flag,H}=room('PROP',[-140,-5,9],{L:20,D:11,H:6});
+  const mrg=B(5,3.4,4.2,R_.pipeG,1,1.7,-2.2);C(2.1,2.1,4.2,R_.pipeG,1,3.4,-2.2,'z');const vib=B(.3,.3,.3,R_.ledR,3.6,2.4,-.1);flag(vib,.6);
+  C(.42,.42,14,R_.steel,-7,1.6,-2.2,'x');for(let i=0;i<3;i++)B(.9,1.3,1,R_.dark,-11+i*3,.65,-2.2);TOR(.6,.12,R_.bronze||R_.yel,-4,1.6,-2.2,'x');
+  C(1.1,.8,4,R_.cab,6.2,1.6,-2.2,'x');B(3,.4,2,R_.dark,6.2,.2,-2.2);
+  pipe([[3.6,.6,0],[3.6,.6,2],[-2,.6,2]],.1,R_.yel);B(1.4,1.2,1,R_.yel,-2.6,.6,2);
+  B(1.4,1.6,.5,R_.cab,-6,.8,3.4);B(1,.6,.05,R_.scr,-6,1.2,3.66);person(2.8,.9,-2.2);person(-5.4,2.4,3);
+ }
+ // Zonal switchboard room
+ {const {B,C,S,TOR,pipe,person,flag,H}=room('ELEC',[2,-4,8],{L:16});
+  for(let i=0;i<7;i++){const x=-6+i*1.6,c=B(1.4,2.4,.8,i===4?R_.cab:R_.cab,x,1.2,-4.4);for(let r=0;r<4;r++)for(let k=0;k<3;k++)B(.25,.32,.05,R_.dark,x-.4+k*.4,.6+r*.45,-3.98);B(.1,.1,.05,i===4?R_.ledR:R_.led,x+.5,2.2,-3.98);if(i===4)flag(c,.3)}
+  for(let k=0;k<2;k++)B(15,.1,.7,R_.dark,0,H-.6-k*.35,-3.4+k*.8);B(1.8,1.5,1.2,R_.pipeB,5.4,.75,1);person(.4,-2.8,.2);
+ }
+ // Auxiliaries: plasma arc waste destruction and liquid oxygen plant
+ {const {B,C,S,TOR,pipe,person,flag,H}=room('AUX',[-118,-4,-6],{L:18});
+  const pw=B(3.2,2.6,2.2,R_.cab,-4.5,1.3,-3.2);C(.7,.7,1.6,R_.hot,-4.5,3.2,-3.2);B(1.2,.8,.8,R_.dark,-2.3,.4,-3.2);flag(pw,.3);B(.9,.5,.05,R_.scr,-4.5,1.7,-2.08);
+  for(let i=0;i<3;i++){C(.75,.75,3,R_.frost,2+i*1.9,1.5,-3.4);S(.75,R_.frost,2+i*1.9,3,-3.4)}pipe([[2,3.6,-3.4],[5.8,3.6,-3.4],[7.4,3.6,-1]],.07,R_.steel);
+  B(1.6,1.1,1.1,R_.pipeG,7,.55,-1);person(-2.6,-1.2,.6);
+ }
+ // Radar equipment room in the island
+ {const {B,C,S,TOR,pipe,person,flag,H}=room('CMB',[-44,30,31],{L:12,D:7,H:3.8});
+  for(let i=0;i<6;i++){const x=-4.5+i*1.5;B(1.2,2.4,.8,R_.dark,x,1.2,-2.8);for(let k=0;k<8;k++)B(.9,.04,.05,k%3?R_.led:R_.dark,x,.4+k*.25,-2.38)}
+  const sk=B(1.6,1,1.2,R_.pipeB,3.6,.5,.8);C(.3,.3,.8,R_.pipe,2.6,.5,.8,'x');flag(sk,.3);pipe([[3.6,1,.8],[3.6,H-.4,.8],[-4,H-.4,-2.4]],.08,R_.pipeB);
+  B(2.4,.8,.9,R_.cab,-2.4,.4,1.6);[-3,-2.4,-1.8].forEach(x=>B(.5,.4,.05,R_.scr,x,1.05,1.55));person(-2.4,2.4,3.1);
+ }
+ // Aircraft elevator 2 hydraulic power unit
+ {const {B,C,S,TOR,pipe,person,flag,H}=room('AELV',[48,8,28],{L:14,D:8});
+  B(3,1.6,1.6,R_.pipeG,-3,.8,-2.6);for(let i=0;i<3;i++){C(.3,.3,.9,R_.pipeB,-1+i*.9,.5,-2.6,'z')}
+  for(let i=0;i<3;i++){const a=C(.4,.4,2.8,i===1?R_.yel:R_.cab,2.4+i*1.1,1.4,-2.8);S(.4,i===1?R_.yel:R_.cab,2.4+i*1.1,2.8,-2.8);if(i===1)flag(a,.3)}
+  pipe([[-1.5,1.4,-2.6],[1.8,1.4,-2.6],[5.8,H-.5,-2.6]],.08,R_.pipe);B(.9,1.2,.4,R_.cab,-5.5,.8,1.8);person(3.5,-1.2,.3);
+ }
+ // Flight deck: F-35C jet blast deflector and heat shielding work site (open air)
+ {const {B,C,S,TOR,pipe,person,flag,H,g}=room('DECK',[112,21.65,-8],{L:22,D:14,H:5,cam:[3,9,20],look:[-1,1.5,-1]});
+  g.children.filter(c=>c.isMesh&&(c.material===R_.wall||c.material===R_.wall2||c.material===R_.beam)).forEach(c=>c.visible=false);g.children.filter(c=>c.isMesh&&c.geometry.type==='BoxGeometry'&&c.material.emissiveIntensity===1.2).forEach(c=>c.visible=false);
+  const jbd=new T.Group();jbd.position.set(-2,0,-2);jbd.rotation.x=-.75;g.add(jbd);for(let i=0;i<6;i++){const p=new T.Mesh(new T.BoxGeometry(1.4,3.2,.18),i===2||i===3?R_.hot:R_.steel);p.position.set(-3.5+i*1.45,1.6,0);jbd.add(p)}
+  const pnl=B(3,.08,2.4,R_.hot,-2,.05,1.4);flag(pnl,.2);
+  for(let i=0;i<4;i++){B(.08,3,.08,R_.yel,-6+i*2.2,1.5,-5.2);B(.08,3,.08,R_.yel,-6+i*2.2,1.5,-3.6)}B(7,.08,1.8,R_.steel,-2.7,3,-4.4);
+  person(-1.2,2.6,2.6,R_.yel);person(.8,2.2,-2.4,R_.red);B(1,.8,.7,R_.cab,4.5,.4,3.4);
+ }
+ const ROOMS=Object.keys(RM).filter(k=>RM[k].g);let roomOn=null,roomT=0;
+ let hidden=[];const unhide=()=>{hidden.forEach(m=>m.visible=true);hidden=[]};
+ const clearView=(r,camW)=>{unhide();const bb=new T.Box3().setFromObject(r.g).expandByPoint(camW).expandByScalar(1.2),mb=new T.Box3(),sz=new T.Vector3();
+  sc.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||o.geometry.type==='SphereGeometry'&&o.geometry.parameters.radius>1000)return;let p=o;while(p){if(p===roomG)return;p=p.parent}
+   mb.setFromObject(o);if(mb.isEmpty())return;mb.getSize(sz);const see=[].concat(o.material).some(m=>m&&(m.transparent||m.wireframe));if(Math.max(sz.x,sz.y,sz.z)>90&&!see)return;if(bb.intersectsBox(mb)){o.visible=false;hidden.push(o)}})};
+ const showRoom=(id,go)=>{const r=RM[id];Object.values(RM).forEach(x=>x.g&&(x.g.visible=false));roomOn=r?id:null;rL.visible=rL2.visible=!!r;R.toneMappingExposure=r&&go?.8:1;if(!r){unhide();return}r.g.visible=true;roomT=0;
+  if(go){const c0=r.g.position;clearView(r,new T.Vector3(c0.x+r.cam[0],c0.y+r.cam[1],c0.z+r.cam[2]))}
+  const c=r.g.position;rL.position.set(c.x-r.L*.2,c.y+r.H-.6,c.z+1);rL2.position.set(c.x+r.L*.3,c.y+r.H-.6,c.z+r.D*.3);
+  if(go)fly([c.x+r.cam[0],c.y+r.cam[1],c.z+r.cam[2]],[c.x+r.look[0],c.y+r.look[1],c.z+r.look[2]])};
+ const roomTick=(dt,camPos)=>{let near=null,nd=1e9;for(const k of ROOMS){const p=RM[k].g.position,d=camPos.distanceTo(p);if(d<nd){nd=d;near=k}}
+  if(!TW.sel&&nd<45&&near!==roomOn)showRoom(near,false);else if(!TW.sel&&nd>70&&roomOn)showRoom(null);
+  if(!roomOn)return;roomT+=dt;const r=RM[roomOn];r.issues.forEach((m,i)=>{if(m.geometry.type==='TorusGeometry'){const s=1+((roomT*.8+i*.3)%1)*.6;m.scale.set(s,s,s);m.material.opacity=.9}});issueMat.opacity=.55+.4*Math.sin(roomT*4);
+  if(roomOn==='WELV'&&RM.WELV_plat)RM.WELV_plat.position.y=7.2+Math.sin(roomT*.35)*6.8};
  /* resize */
  const rs=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};const twro=new ResizeObserver(rs);twro.observe(host);rs();
  /* loop */
@@ -1662,11 +1854,11 @@ function buildTwin(){
   cable.scale.y=1+Math.sin(t*.3)*.15;hook.position.y=40-Math.sin(t*.3)*3;crate.position.y=hook.position.y-5;
   fmats.forEach(m=>m.map.offset.x-=dt*.8);
   if(fl){const k=Math.min(1,(now-fl.s)/fl.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;cam.position.lerpVectors(fl.p0,fl.p1,e);cam.position.y+=Math.sin(Math.PI*e)*fl.lift;ctl.target.lerpVectors(fl.t0,fl.t1,e);if(k>=1)fl=null}
-  keyMove(dt);idle+=dt;if(!reduce&&!fl&&!TW.sel&&idle>40&&!ctl.autoRotate)ctl.autoRotate=true;
+  keyMove(dt);roomTick(dt,cam.position);idle+=dt;if(!reduce&&!fl&&!TW.sel&&idle>40&&!ctl.autoRotate)ctl.autoRotate=true;
   ctl.update();R.render(sc,cam);place();
  };
  requestAnimationFrame(loop);
- return {fly,goWp,setMode,labels,showLevel,LV};
+ return {fly,goWp,setMode,labels,showLevel,LV,showRoom,rooms:ROOMS};
 }
 
 /* ---------- cyber patching and software versions ---------- */
@@ -1843,7 +2035,7 @@ V.integrations=()=>{const sel=S.ui.integ&&NSYS.find(x=>x[0]===S.ui.integ);const 
  <div class="run"><div class="grid" style="align-content:start">${TIERS.map(([t,n])=>`<div class="card"><h2>${n}</h2><div class="isys">${NSYS.filter(x=>x[1]===t).map(x=>{const c=ist(x[0]);return `<button class="ibox ${S.ui.integ===x[0]?'sel':''}" data-act="integ:${x[0]}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${esc(x[2])}</b><span class="pill ${c.st==='Tested'?'p-ok':c.st==='Configured'?'p-sea':'p-mute'}">${esc(c.st)}</span></div><small>${esc(x[3])}</small><small class="lk">Locker: ${esc(x[4])}</small></button>`}).join('')}</div></div>`).join('')}
  <p class="sub">System names and roles change over time; confirm current versions against NAVSEA and TYCOM guidance. MFOM feeds DRRS-N readiness reporting.</p></div>
  <div class="grid" style="align-content:start">${sel?integPanel(sel):''}
- <div class="card"><h2>Locker MCP server</h2><p class="sub">Agents and MCP clients call Locker with the same approvals and audit as people</p><div class="q"><i>Endpoint</i><span class="mono">https://mcp.cthulhu.locker/v1 (planned)</span></div><div class="q"><i>Auth</i><span>OAuth 2.0 with CAC/PKI-bound identity; scopes per tool</span></div>${MCPT.map(t=>`<div class="q"><i class="mono" style="width:auto;min-width:150px">${t[0]}</i><span>${esc(t[1])}</span></div>`).join('')}<button class="btn sm" style="margin-top:10px" data-act="copymcp">Copy MCP client config</button></div>
+ <div class="card"><h2>Locker MCP server</h2><p class="sub">Agents and MCP clients call Locker with the same approvals and audit as people</p><div class="q"><i>Endpoint</i><span class="mono">${esc(CLOUD.api)}/mcp</span></div><div class="q"><i>REST</i><span class="mono">${esc(CLOUD.api)}/api/v1</span></div><div class="q"><i>Auth</i><span>Prototype: your Supabase access token as a Bearer token, checked by row-level security. Production: OAuth 2.0 with CAC/PKI-bound identity and scopes per tool</span></div>${MCPT.map(t=>`<div class="q"><i class="mono" style="width:auto;min-width:150px">${t[0]}</i><span>${esc(t[1])}</span></div>`).join('')}<button class="btn sm" style="margin-top:10px" data-act="copymcp">Copy MCP client config</button></div>
  <div class="card"><h2>REST API</h2><p class="sub">Mutual TLS with CAC/PKI or OAuth 2.0 client credentials; every write needs a named approver</p>${REST.map(([m,p])=>`<div class="q"><i class="mono" style="color:${m==='GET'?'var(--sea)':'var(--kelp)'}">${m}</i><span class="mono">${esc(p)}</span></div>`).join('')}</div></div></div>`};
 function integPanel(x){const c=ist(x[0]);
  return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div><small class="sub" style="margin:0">${esc(TIERS.find(t=>t[0]===x[1])[1])}</small><h2 style="font-size:20px">${esc(x[2])}</h2></div><button class="icon" data-act="integ:" aria-label="Close">✕</button></div><p style="margin:6px 0">${esc(x[3])}</p><p class="sub">Locker ${esc(x[4].charAt(0).toLowerCase()+x[4].slice(1))}.</p>
@@ -1925,18 +2117,18 @@ document.addEventListener('click',e=>{
   case 'wrpath':case 'wrreset':case 'wrpick':case 'wrattdel':case 'wrpadd':case 'wrpdel':case 'wrsave':case 'wrsubmit':case 'wra':wrAct(act,arg);break;
   case 'corn':cornAct(arg);break;
   case 'integ':case 'igsave':case 'igtest':integAct(act,arg);break;
-  case 'copymcp':navigator.clipboard?.writeText(JSON.stringify({mcpServers:{'cthulhu-locker':{url:'https://mcp.cthulhu.locker/v1',auth:'oauth2'}}},null,2)).then(()=>toast('MCP client config copied'),()=>toast('Copy was blocked by the browser'));break;
+  case 'copymcp':navigator.clipboard?.writeText(JSON.stringify({mcpServers:{'cthulhu-locker':{type:'http',url:CLOUD.api+'/mcp',headers:{Authorization:'Bearer <your access token from Account>'}}}},null,2)).then(()=>toast('MCP client config copied'),()=>toast('Copy was blocked by the browser'));break;
   case 'taskfor':newTask(arg);break;
   case 'ttab':S.ui.taskTab=arg;render();break;
   case 'tf':S.ui.tf=arg;S.ui.trnSel=null;render();break;
   case 'trn':S.ui.trnSel=arg;render();scrollTo({top:0,behavior:'smooth'});break;
   case 'trnx':S.ui.trnSel=null;render();break;
-  case 'trnok':{S.trn[arg]={done:today()};const [k,c]=arg.split('|');toast(`${TRN.find(x=>x.id===c).n} recorded for ${PN(k)[1]}`);render();break}
-  case 'trnsch':{const [k,c]=arg.split('|');const r=S.trn[arg]||{};if(r.prog==null)S.trn[arg]={...r,prog:5,sch:plus(14)};toast(`Course scheduled for ${PN(k)[1]} on ${plus(14)}`);render();break}
-  case 'trnfix':{const [tid,cid]=arg.split(':');const t=S.tasks.find(x=>x.id===tid);const ok=CREW.find(k=>k!==ownerOf(t)&&qualFor(k,t.asset).filter(c=>c.sys.includes(t.asset)).every(c=>needs(k,c)&&['ok','soon'].includes(trnSt(k,c).s))&&qualFor(k,t.asset).some(c=>c.sys.includes(t.asset)));if(ok){t.owner=ok;toast(`${t.id} reassigned to ${PN(ok)[1]}`)}else{toast('No one else holds a current qualification. Scheduling the course instead.');const key=ownerOf(t)+'|'+cid;S.trn[key]={...(S.trn[key]||{}),prog:5,sch:plus(14)}}render();break}
+  case 'trnok':{S.trn[arg]={done:today()};cloudTrn(arg,true);const [k,c]=arg.split('|');toast(`${TRN.find(x=>x.id===c).n} recorded for ${PN(k)[1]}`);render();break}
+  case 'trnsch':{const [k,c]=arg.split('|');const r=S.trn[arg]||{};if(r.prog==null)S.trn[arg]={...r,prog:5,sch:plus(14)};cloudTrn(arg);toast(`Course scheduled for ${PN(k)[1]} on ${plus(14)}`);render();break}
+  case 'trnfix':{const [tid,cid]=arg.split(':');const t=S.tasks.find(x=>x.id===tid);const ok=CREW.find(k=>k!==ownerOf(t)&&qualFor(k,t.asset).filter(c=>c.sys.includes(t.asset)).every(c=>needs(k,c)&&['ok','soon'].includes(trnSt(k,c).s))&&qualFor(k,t.asset).some(c=>c.sys.includes(t.asset)));if(ok){t.owner=ok;cloudTask(t);toast(`${t.id} reassigned to ${PN(ok)[1]}`)}else{toast('No one else holds a current qualification. Scheduling the course instead.');const key=ownerOf(t)+'|'+cid;S.trn[key]={...(S.trn[key]||{}),prog:5,sch:plus(14)};cloudTrn(key)}render();break}
   case 'qf':S.ui.qf=arg;render();break;
   case 'mq':S.ui.taskTab='Actions';S.ui.qf='mine';location.hash='maintenance';render();break;
-  case 'cyc':{const t=S.tasks.find(t=>t.id===arg);const o=['pending','scheduled','in progress','completed'];t.status=o[(o.indexOf(t.status)+1)%o.length];render();break}
+  case 'cyc':{const t=S.tasks.find(t=>t.id===arg);const o=['pending','scheduled','in progress','completed'];t.status=o[(o.indexOf(t.status)+1)%o.length];render();cloudTask(t);break}
   case 'deltask':{const i=S.tasks.findIndex(t=>t.id===arg);const t=S.tasks.splice(i,1)[0];render();undo=()=>{S.tasks.splice(i,0,t);render()};toastUndo(`Deleted ${t.id}`);break}
   case 'guide':{const t=S.tasks.find(t=>t.id===arg);if(A(t.asset))S.ui.ctxAsset=t.asset;send(t.title);break}
   case 'qty':{const [pn,d]=arg.split(':');const m=M(pn);m.ship=Math.max(0,m.ship+ +d);render();break}
@@ -1957,6 +2149,8 @@ document.addEventListener('click',e=>{
   case 'syncnow':syncNow();break;
   case 'twmode':TW.mode=arg;TW.api?.setMode(arg);twinHud();break;
   case 'keys':$('#keys').hidden=true;break;
+  case 'acct':acctAct(arg);break;
+  case 'acctopen':acctOpen();break;
   case 'twhelp':twHelp();break;
   case 'twwp':TW.api?.goWp(arg);break;
   case 'twsel':if(route()!=='bridge'){location.hash='bridge';setTimeout(()=>twinSelect(arg),600)}else twinSelect(arg);setTimeout(()=>TW.el?.scrollIntoView({behavior:'smooth',block:'start'}),60);break;
@@ -1981,7 +2175,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='ctxAsset'){S.ui.ctxAsset=e.target.value;flow=null;render()}
  if(e.target.id==='ctxSkill'||e.target.id==='skill'){S.skill=e.target.value;render();toast(`Guidance tailored for ${LV[S.skill]}`)}
  if(e.target.id==='fileIn'){if(route()==='request')wrFiles(e.target.files);else ingest([...e.target.files]);e.target.value=''}
- if(e.target.dataset.own){const t=S.tasks.find(x=>x.id===e.target.dataset.own);if(t){t.owner=e.target.value;save();toast(`${t.id} assigned to ${PN(t.owner)[1]}`);render()}}
+ if(e.target.dataset.own){const t=S.tasks.find(x=>x.id===e.target.dataset.own);if(t){t.owner=e.target.value;save();toast(`${t.id} assigned to ${PN(t.owner)[1]}`);render();cloudTask(t)}}
  if(e.target.dataset.att){const a=wrRec()?.att.find(x=>x.id===e.target.dataset.att);if(a)a.c=e.target.value}
  if(e.target.dataset.f&&['ship','title','lvl'].includes(e.target.dataset.f))render();
 });
@@ -2004,14 +2198,14 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn,.tabs
  if(RM.matches)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2.2,i=document.createElement('span');i.className='rip';
  i.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;if(getComputedStyle(b).position==='static')b.style.position='relative';b.style.overflow='hidden';b.append(i);setTimeout(()=>i.remove(),520)},{passive:true});
 let gk=0;
-addEventListener('keydown',e=>{const t=e.target,typing=/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable||t.tagName==='CANVAS';
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(!$('#acct').hidden||!$('#keys').hidden)){$('#keys').hidden=true;$('#acct').hidden=true;return}const t=e.target,typing=/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable||t.tagName==='CANVAS';
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#q').focus();$('#q').select();return}
  if(t.id==='q'&&['ArrowDown','ArrowUp','Enter'].includes(e.key)){const bs=[...$('#results').querySelectorAll('button')];if(!bs.length)return;let i=bs.findIndex(b=>b.classList.contains('kf'));
   if(e.key==='Enter'){e.preventDefault();(bs[i]||bs[0]).click();return}e.preventDefault();bs.forEach(b=>b.classList.remove('kf'));i=e.key==='ArrowDown'?(i+1)%bs.length:(i-1+bs.length)%bs.length;bs[i].classList.add('kf');bs[i].scrollIntoView({block:'nearest'});return}
  if(typing)return;
  if(e.key==='/'){e.preventDefault();$('#q').focus();return}
  if(e.key==='?'){$('#keys').hidden=false;$('#keys .btn').focus();return}
- if(e.key==='Escape'){$('#keys').hidden=true;return}
+ if(e.key==='Escape'){$('#keys').hidden=true;$('#acct').hidden=true;return}
  if(e.key==='g'){gk=Date.now();return}
  if(Date.now()-gk<1200){const m={b:'bridge',m:'maintenance',w:'request',t:'training',s:'supply',c:'contracts',p:'packages',i:'integrations'}[e.key];if(m){location.hash=m;gk=0}}});
 $('#q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase(),R=$('#results');if(!q){R.classList.remove('show');return}
@@ -2021,6 +2215,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('#result
 
 const boot=d=>{if(d&&d.v===8)S=d;render()};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(null);
+$('.me').addEventListener('click',()=>acctOpen());$('.me').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();acctOpen()}});acctChip();cloudStart();
 }
 </script>
 </body>

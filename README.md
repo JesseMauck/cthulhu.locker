@@ -24,7 +24,7 @@ The 3D views load three.js r128 from cdnjs. If WebGL is unavailable the app fall
 
 ## App modules
 
-- **Bridge**: digital twin of CVN-78 in a shipyard scene. Physical, cutaway, X-ray, thermal and logistics modes; deck-level browser; tour stops; click any system for status, live sensors, actions, reports and records. Class performance baseline and ownership cost from the SAR.
+- **Bridge**: digital twin of CVN-78 with a built compartment for each ticket (laundry and berthing, VCHT tanks, weapons elevator trunk, AAG and EMALS machinery, JP-5 pump room, main machinery, switchboards, PAWDS and LOX, radar equipment, elevator hydraulics, F-35C blast deflector) shown when you select or zoom into it; in a shipyard scene. Physical, cutaway, X-ray, thermal and logistics modes; deck-level browser; tour stops; click any system for status, live sensors, actions, reports and records. Class performance baseline and ownership cost from the SAR.
 - **Ship systems**: CVN-78, CVN-79 and notional DDG-X / FFG-X systems with subsystems, sensors, supply position, contracts, history and program data.
 - **Condition monitoring**: simulated IoT telemetry with predictive, condition-based, preventive and sensor-health recommendations, evidence, deferral risk and prescriptive plans.
 - **Associate**: guided diagnostics and sourced answers, adapted to apprentice, journeyman or master.
@@ -44,8 +44,13 @@ Controls: the twin supports drag, pan, zoom, double-click to fly to a point, WAS
 
 App state is kept in the browser's `localStorage` (key `cthulhuos.v8`).
 
+## Backend
+
+- **Database and sign-in:** Supabase project `cthulhu-locker` (us-east-1). Schema, row-level security and audit triggers are in `supabase/migrations/`, sample data in `supabase/seed/`. In the app, select the user chip (top right) to sign in; task owners, task status and training records then save to the shared database and update live.
+- **API and MCP:** `server/` runs on Railway at `https://api-production-c060a1dc.up.railway.app` (REST under `/api/v1`, MCP at `/mcp`). It deploys from this branch on every push. See `server/README.md`.
+
 ## Next steps
 
-- Backend: Supabase (Postgres, auth, realtime telemetry) and a Railway service for the agent, MCP server and REST API.
+- Move the rest of the app's sample data (work requests, contracts, integrations, sensors) onto the database.
 - Split `app/index.html` into modules once the backend lands.
 - Real Navy data (CUI and above) requires an accredited environment (DoD IL4/IL5 or higher); the commercial stack above is for sample data only.
