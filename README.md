@@ -14,10 +14,10 @@ Domain: `cthulhu.locker`
 | `site/index.html` | Marketing website with scroll effects, glass UI and a live holographic hero. |
 | `site/img/` | Screenshots of the app used on the website (WebP). |
 
-Both pages are static. Open them in a browser or serve the folder with any static host:
+Both pages are static. `web.js` serves the website at `/` and the app at `/app/` (this is what runs on Railway):
 
 ```bash
-npx serve .            # then open /app and /site
+npm start              # http://localhost:8080 and http://localhost:8080/app/
 ```
 
 The 3D views load three.js r128 from cdnjs. If WebGL is unavailable the app falls back to a 2D schematic and the site to a still image.
@@ -29,6 +29,8 @@ The 3D views load three.js r128 from cdnjs. If WebGL is unavailable the app fall
 - **Condition monitoring**: simulated IoT telemetry with predictive, condition-based, preventive and sensor-health recommendations, evidence, deferral risk and prescriptive plans.
 - **Associate**: guided diagnostics and sourced answers, adapted to apprentice, journeyman or master.
 - **Procedures**: step-by-step guided repairs with warnings, tools, parts and fleet tips.
+- **Contracts**: each contract opens into its file: PIID and solicitation, awarding agency and office, contracting officer and COR, contractor (CAGE, UEI), type, value, period of performance, NAICS/PSC, appropriation, statement of work, CLINs, CDRLs (DD 1423), monthly progress and funds reports, and modifications.
+- **Records**: every maintenance record expands into a full 3-M style record (JCN, UIC and work center, EIC, level, when-discovered and action-taken codes, man-hours, MRC, parts, evidence, sign-offs, related work).
 - **Maintenance**: an outstanding-actions queue showing who owns every open item (tasks, routing approvals, contract actions, cyber patches, CORN reviews, training), filterable by person, with reassignment; plus the work list across strategies with maintenance level (O, I, D), performing activity, JCN and assignee.
 - **Training**: required qualifications, PQS (3-M 301/302/305), annual requirements and OEM courses per person, a crew training matrix, and gaps where the assigned person lacks a current qualification for the system, with reassign or schedule actions.
 - **Work requests**: OPNAV 4790/2K work candidates (UIC, WC, JSN, JCN, EIC, APL, CASREP, parts, attachments) and SHIPALT requests (Title K, K-P, D, F, TEMPALT, OPALT, AER) with their routing chains.

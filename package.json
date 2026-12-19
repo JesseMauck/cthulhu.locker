@@ -1,0 +1,9 @@
+{
+  "name": "cthulhu-locker-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static host for the Cthulhu Locker website (/) and app (/app/)",
+  "scripts": { "start": "node web.js" },
+  "engines": { "node": ">=20" }
+}
