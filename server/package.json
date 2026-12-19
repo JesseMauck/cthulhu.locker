@@ -1,0 +1,22 @@
+{
+  "name": "cthulhu-locker-api",
+  "version": "0.1.0",
+  "description": "Cthulhu Locker REST API and MCP server",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@supabase/supabase-js": "^2.120.1",
+    "cors": "^2.8.6",
+    "express": "^4.22.3",
+    "zod": "^3.25.76"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
+}
