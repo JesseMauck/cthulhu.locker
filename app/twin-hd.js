@@ -503,14 +503,14 @@
     const EYE = 1.7;
     /* ---------- 8. sun shadow that tightens around the viewer; salt spray */
     const sun = ctx.sun, sh = sun.shadow, far0 = { ...sh.camera }; const far = { left: far0.left, right: far0.right, top: far0.top, bottom: far0.bottom, near: far0.near, far: far0.far };
-    const sunDir = ctx.sunDir.clone().normalize(); let shadowNear = false; const snap = new T.Vector3();
+    const sunDir = ctx.sunDir.clone().normalize(); let shadowNear = false; HD.shadowNear = false; const snap = new T.Vector3();
     const shadowTick = () => {
       const tgt = HD.walking ? cam.position : ctl.target, d = HD.walking ? 0 : cam.position.distanceTo(ctl.target), want = d < 90;
       if (want !== shadowNear) {
-        shadowNear = want; const c = sh.camera, e = want ? 55 : null;
+        shadowNear = HD.shadowNear = want; const c = sh.camera, e = want ? 55 : null;
         if (want) Object.assign(c, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 600 }); else Object.assign(c, far);
         c.updateProjectionMatrix(); sh.bias = want ? -.0002 : -.0005; sh.normalBias = want ? .04 : .8; sh.radius = want ? 2.5 : 1;
-        if (!want) { sun.position.copy(sunDir).multiplyScalar(900); sun.target.position.set(0, 0, 0) }
+        if (!want) { Object.assign(c, far); c.updateProjectionMatrix(); if (ctx.shadowReset) ctx.shadowReset(); else { sun.position.copy(sunDir).multiplyScalar(900); sun.target.position.set(0, 0, 0) } }
       }
       if (shadowNear) { // follow, snapped to shadow texels so edges do not crawl
         const texel = 110 / sh.mapSize.x; snap.copy(tgt); snap.x = Math.round(snap.x / texel) * texel; snap.z = Math.round(snap.z / texel) * texel; snap.y = DY;
