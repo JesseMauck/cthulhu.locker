@@ -20,6 +20,8 @@ Both pages are static. `web.js` serves the website at `/` and the app at `/app/`
 npm start              # http://localhost:8080 and http://localhost:8080/app/
 ```
 
+`npm run check` runs what CI runs on every pull request (Node 22+ and Chrome, no install step): a syntax check of the inline scripts and Node entry points, then a headless Chrome load of `/` and `/app/` that fails on page errors.
+
 The 3D views load three.js r128 from cdnjs. If WebGL is unavailable the app falls back to a 2D schematic and the site to a still image.
 
 ## App modules
