@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "description": "Static host for the Cthulhu Locker website (/) and app (/app/)",
-  "scripts": { "start": "node web.js" },
+  "scripts": { "start": "node web.js", "check": "node ci/syntax.mjs && node ci/smoke.mjs" },
   "engines": { "node": ">=20" }
 }
