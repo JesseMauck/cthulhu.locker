@@ -1157,7 +1157,8 @@ function cloudSub(){cloudUnsub();CL.ch=CL.sb.channel('locker').on('postgres_chan
  .on('postgres_changes',{event:'*',schema:'public',table:'training_records'},p=>{const x=p.new;if(!x?.person_key)return;S.trn[x.person_key+'|'+x.course_id]={...(x.completed_on?{done:x.completed_on}:{}),...(x.progress!=null&&!x.completed_on?{prog:x.progress}:{}),...(x.scheduled_on?{sch:x.scheduled_on}:{})};render()}).subscribe()}
 function cloudUnsub(){if(CL.ch){CL.sb.removeChannel(CL.ch);CL.ch=null}}
 const cloudOn=()=>CL.st==='on'&&CL.user;
-async function cloudTask(t){if(!cloudOn())return;const {error}=await CL.sb.from('tasks').update({status:t.status,owner_key:ownerOf(t)}).eq('id',t.id);if(error)toast('Not saved to the shared record: '+error.message)}
+// Send only what changed. If the database refuses, reload so the screen matches the shared record.
+async function cloudTask(t,patch){if(!cloudOn())return;const {error}=await CL.sb.from('tasks').update(patch).eq('id',t.id);if(error){toast('Not saved to the shared record: '+error.message);await cloudPull()}}
 async function cloudTrn(key,signed){if(!cloudOn())return;const [person_key,course_id]=key.split('|'),r=S.trn[key]||{};
  const row={person_key,course_id,completed_on:r.done||null,progress:r.done?null:(r.prog??null),scheduled_on:r.sch||null,signed_off_by:signed?CL.user.id:null};
  const {error}=await CL.sb.from('training_records').upsert(row);if(error)toast(/row-level|policy/i.test(error.message)?'Only supervisors can record training':'Not saved: '+error.message)}
@@ -1168,7 +1169,7 @@ function acctOpen(mode){const d=$('#acct');d.hidden=false;const on=cloudOn();
  d.querySelector('div').innerHTML=on?`<h2 id="acctT">Signed in</h2><p class="sub">${esc(CL.user.email)} · role: <b>${esc(CL.profile?.role||'?')}</b></p><p class="sub">Task owners, task status and training records now save to the shared database, and changes from other people appear live. Everything else is still local sample data.</p>
   <div class="meta" style="margin:12px 0"><div><small>Database</small>Supabase (row-level security)</div><div><small>API and MCP</small><span class="mono" style="font-size:12px">${esc(CLOUD.api)}</span></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="acct:token">Copy my access token (for MCP)</button><button class="btn" data-act="acct:out">Sign out</button><button class="btn pri" data-act="acct:close">Done</button></div>`
- :`<h2 id="acctT">${mode==='up'?'Create an account':'Sign in'}</h2><p class="sub">Sign in to share owners, task status and training records across the crew. The first account becomes the admin. Use sample data only: this prototype is not for real Navy information.</p>
+ :`<h2 id="acctT">${mode==='up'?'Create an account':'Sign in'}</h2><p class="sub">Sign in to share owners, task status and training records across the crew. New accounts start as maintainers; an admin grants supervisor access. Use sample data only: this prototype is not for real Navy information.</p>
   <form id="acctF" class="form" style="margin-top:10px">${mode==='up'?'<label>Name<input name="n" autocomplete="name" required></label>':''}<label>Email<input name="e" type="email" autocomplete="email" required></label><label>Password<input name="p" type="password" autocomplete="${mode==='up'?'new-password':'current-password'}" minlength="8" required></label>
   <p class="sub" id="acctMsg" role="alert">${esc(CL.msg)}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${mode==='up'?'Create account':'Sign in'}</button><button class="btn" type="button" data-act="acct:${mode==='up'?'in':'up'}">${mode==='up'?'I have an account':'Create an account'}</button><button class="btn" type="button" data-act="acct:close">Cancel</button></div></form>`;
  const f=$('#acctF');if(f){f.querySelector('input').focus();f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),msg=$('#acctMsg');msg.textContent=mode==='up'?'Creating…':'Signing in…';
@@ -2415,10 +2416,10 @@ document.addEventListener('click',e=>{
   case 'trnx':S.ui.trnSel=null;render();break;
   case 'trnok':{S.trn[arg]={done:today()};cloudTrn(arg,true);const [k,c]=arg.split('|');toast(`${TRN.find(x=>x.id===c).n} recorded for ${PN(k)[1]}`);render();break}
   case 'trnsch':{const [k,c]=arg.split('|');const r=S.trn[arg]||{};if(r.prog==null)S.trn[arg]={...r,prog:5,sch:plus(14)};cloudTrn(arg);toast(`Course scheduled for ${PN(k)[1]} on ${plus(14)}`);render();break}
-  case 'trnfix':{const [tid,cid]=arg.split(':');const t=S.tasks.find(x=>x.id===tid);const ok=CREW.find(k=>k!==ownerOf(t)&&qualFor(k,t.asset).filter(c=>c.sys.includes(t.asset)).every(c=>needs(k,c)&&['ok','soon'].includes(trnSt(k,c).s))&&qualFor(k,t.asset).some(c=>c.sys.includes(t.asset)));if(ok){t.owner=ok;cloudTask(t);toast(`${t.id} reassigned to ${PN(ok)[1]}`)}else{toast('No one else holds a current qualification. Scheduling the course instead.');const key=ownerOf(t)+'|'+cid;S.trn[key]={...(S.trn[key]||{}),prog:5,sch:plus(14)};cloudTrn(key)}render();break}
+  case 'trnfix':{const [tid,cid]=arg.split(':');const t=S.tasks.find(x=>x.id===tid);const ok=CREW.find(k=>k!==ownerOf(t)&&qualFor(k,t.asset).filter(c=>c.sys.includes(t.asset)).every(c=>needs(k,c)&&['ok','soon'].includes(trnSt(k,c).s))&&qualFor(k,t.asset).some(c=>c.sys.includes(t.asset)));if(ok){t.owner=ok;cloudTask(t,{owner_key:ok});toast(`${t.id} reassigned to ${PN(ok)[1]}`)}else{toast('No one else holds a current qualification. Scheduling the course instead.');const key=ownerOf(t)+'|'+cid;S.trn[key]={...(S.trn[key]||{}),prog:5,sch:plus(14)};cloudTrn(key)}render();break}
   case 'qf':S.ui.qf=arg;render();break;
   case 'mq':S.ui.taskTab='Actions';S.ui.qf='mine';location.hash='maintenance';render();break;
-  case 'cyc':{const t=S.tasks.find(t=>t.id===arg);const o=['pending','scheduled','in progress','completed'];t.status=o[(o.indexOf(t.status)+1)%o.length];render();cloudTask(t);break}
+  case 'cyc':{const t=S.tasks.find(t=>t.id===arg);const o=['pending','scheduled','in progress','completed'];t.status=o[(o.indexOf(t.status)+1)%o.length];render();cloudTask(t,{status:t.status});break}
   case 'deltask':{const i=S.tasks.findIndex(t=>t.id===arg);const t=S.tasks.splice(i,1)[0];render();undo=()=>{S.tasks.splice(i,0,t);render()};toastUndo(`Deleted ${t.id}`);break}
   case 'guide':{const t=S.tasks.find(t=>t.id===arg);if(A(t.asset))S.ui.ctxAsset=t.asset;send(t.title);break}
   case 'qty':{const [pn,d]=arg.split(':');const m=M(pn);m.ship=Math.max(0,m.ship+ +d);render();break}
@@ -2474,7 +2475,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='trade'){RAW.trade=e.target.value;render();toast(`${tradeName(curTrade())} view`)}
  if(e.target.id==='ctxSkill'||e.target.id==='skill'){S.skill=e.target.value;render();toast(`Guidance tailored for ${LV[S.skill]}`)}
  if(e.target.id==='fileIn'){if(route()==='request')wrFiles(e.target.files);else ingest([...e.target.files]);e.target.value=''}
- if(e.target.dataset.own){const t=S.tasks.find(x=>x.id===e.target.dataset.own);if(t){t.owner=e.target.value;save();toast(`${t.id} assigned to ${PN(t.owner)[1]}`);render();cloudTask(t)}}
+ if(e.target.dataset.own){const t=S.tasks.find(x=>x.id===e.target.dataset.own);if(t){t.owner=e.target.value;save();toast(`${t.id} assigned to ${PN(t.owner)[1]}`);render();cloudTask(t,{owner_key:t.owner})}}
  if(e.target.dataset.att){const a=wrRec()?.att.find(x=>x.id===e.target.dataset.att);if(a)a.c=e.target.value}
  if(e.target.dataset.f&&['ship','title','lvl'].includes(e.target.dataset.f))render();
 });

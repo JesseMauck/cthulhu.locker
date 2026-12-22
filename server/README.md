@@ -12,7 +12,7 @@ Environment: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable), optional `ALLOWE
 | GET | `/systems?platform=CVN-78` | Systems, worst health first |
 | GET | `/systems/:id` | System with sensors, open tasks, contracts |
 | GET | `/tasks?owner=&status=&system=&open=true` | Maintenance tasks |
-| PATCH | `/tasks/:id` | `{status, owner_key}` |
+| PATCH | `/tasks/:id` | `{status, owner_key}` (changing `owner_key`: supervisors) |
 | GET | `/queue` | Open tasks grouped by owner |
 | GET | `/sensors/:id/readings?hours=24` | Sensor trend |
 | GET | `/training?person=` | Training records |
