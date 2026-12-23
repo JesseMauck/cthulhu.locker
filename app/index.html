@@ -1142,7 +1142,7 @@ const procText=p=>[p.title.toUpperCase(),`System: ${A(p.sys).name}  Time: ${p.ti
 // Publishable values only (safe in a browser). Data access is enforced by row-level security.
 const CLOUD={url:'https://schimtauenhsfxnwocca.supabase.co',key:'sb_publishable_szMIzuFHTsJV9m-dUVub7w_2PWnBL89',api:'https://api-production-c060a1dc.up.railway.app'};
 const CL={sb:null,user:null,profile:null,st:'off',msg:'',ch:null};
-async function sbLoad(){if(CL.sb)return CL.sb;if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js');
+async function sbLoad(){if(CL.sb)return CL.sb;if(!window.supabase)await loadScript('vendor/supabase-js-2.121.0.js');
  let store;try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){const m={};store={getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v},removeItem:k=>{delete m[k]}}}
  CL.sb=window.supabase.createClient(CLOUD.url,CLOUD.key,{auth:{storage:store,persistSession:true,autoRefreshToken:true}});
  CL.sb.auth.onAuthStateChange((ev,s)=>{CL.user=s?.user||null;if(ev==='SIGNED_OUT'){CL.profile=null;CL.st='off';cloudUnsub();acctChip();render()}});return CL.sb}
@@ -1472,8 +1472,8 @@ function loadScript(src){return new Promise((res,rej)=>{const s=document.createE
 async function twinInit(){
  if(TW.loading||TW.ready||TW.failed)return;TW.loading=true;
  try{
-  if(!window.THREE){$('#twload').textContent='Loading 3D engine (about 600 KB)…';await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')}
-  if(!THREE.OrbitControls)await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
+  if(!window.THREE){$('#twload').textContent='Loading 3D engine (about 600 KB)…';await loadScript('vendor/three-0.128.0.min.js')}
+  if(!THREE.OrbitControls)await loadScript('vendor/three-0.128.0.OrbitControls.js');
   $('#twload').textContent='Building the shipyard…';await new Promise(r=>setTimeout(r,30));
   TW.api=buildTwin();TW.api.setMode(TW.mode);TW.ready=true;$('#twload').remove();
  }catch(e){console.error(e);TW.failed=true;const l=$('#twload');if(l)l.innerHTML=`<div style="max-width:720px;width:100%"><p style="margin:0 0 8px">3D view is unavailable in this browser, so here is the schematic.</p>${carrier()}</div>`}
