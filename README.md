@@ -20,7 +20,7 @@ Both pages are static. `web.js` serves the website at `/` and the app at `/app/`
 npm start              # http://localhost:8080 and http://localhost:8080/app/
 ```
 
-The 3D views load three.js r128 from cdnjs. If WebGL is unavailable the app falls back to a 2D schematic and the site to a still image.
+The 3D views use three.js r128 and sign-in uses supabase-js, both served from pinned copies in `app/vendor/` (see its README). If WebGL is unavailable the app falls back to a 2D schematic and the site to a still image.
 
 ## App modules
 
