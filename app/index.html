@@ -122,7 +122,7 @@ details.rec[open] summary::after{transform:rotate(-135deg);top:22px}
       <a href="#integrations" data-r="integrations"><svg viewBox="0 0 24 24"><path d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/></svg>Integrations</a>
       <a href="#sync" data-r="sync"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>Edge &amp; sync<em id="nQueue">0</em></a>
     </nav>
-    <div class="sys"><b><span class="dot" id="sysDot"></span><span id="sysTxt">Edge node online</span></b><small id="sysSub">Local model ready</small></div>
+    <div class="sys"><b><span class="dot" id="sysDot"></span><span id="sysTxt">Edge node online</span></b><small id="sysSub">Scripted answers, sample data</small></div>
   </aside>
 
   <main class="main" id="main">
@@ -1047,19 +1047,19 @@ function recDetail(r){
 }
 
 V.associate=()=>{
- if(!S.chat.length)S.chat.push({w:'ai',x:`Ready. I'm running on this ship's edge node with ${S.docs.length} indexed sources, live telemetry from ${S.sensors.length} sensors and ${S.tribal.length} fleet tips. Describe a fault, or ask about any recommendation, part or contract.`,sugg:['Weapons elevator 3 interlock keeps faulting','JP-5 filter/separator differential pressure is high','Why is the cable wear recommendation urgent?','Which systems are limiting mission readiness?','Where are the parts for elevator 3?','What is the status of contract CA-27-003?']});
+ if(!S.chat.length)S.chat.push({w:'ai',x:`Ready. This prototype answers from scripted rules, not a language model. It uses ${S.docs.length} sample sources, simulated telemetry from ${S.sensors.length} sensors and ${S.tribal.length} fleet tips. Describe a fault, or ask about any recommendation, part or contract.`,sugg:['Weapons elevator 3 interlock keeps faulting','JP-5 filter/separator differential pressure is high','Why is the cable wear recommendation urgent?','Which systems are limiting mission readiness?','Where are the parts for elevator 3?','What is the status of contract CA-27-003?']});
  const a=A(S.ui.ctxAsset)||S.assets[0];
  return `<div class="head"><div><h1>Associate</h1><p>Expert guidance grounded in manuals, history, telemetry and supply data</p></div><button class="btn" data-act="clearchat">New conversation</button></div>
  <div class="chat"><div class="ctx"><div class="card"><h2>Context</h2><p class="sub">Answers are tailored to this system and to you</p><div class="ctx"><label>System<select id="ctxAsset">${S.assets.map(x=>`<option value="${x.id}" ${x.id===a.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
  <div class="meta" style="margin:0"><div><small>Health</small>${H(a)}%</div><div><small>Weakest</small>${esc(low(a)[0])}</div></div>
  <label>Skill level<select id="ctxSkill">${[1,2,3].map(i=>`<option value="${i}" ${S.skill==i?'selected':''}>${LV[i]}</option>`).join('')}</select></label></div></div>
- <div class="edge"><span class="dot ${S.conn==='online'?'':S.conn==='dil'?'dil':'off'}"></span><span><b>On-device model</b><br>Works fully offline. Every answer cites its sources.</span></div></div>
+ <div class="edge"><span class="dot ${S.conn==='online'?'':S.conn==='dil'?'dil':'off'}"></span><span><b>Prototype: no language model yet</b><br>Answers follow scripted rules and sample data. An on-device model is planned.</span></div></div>
  <div class="convo"><div class="log" id="log">${S.chat.map(msgHtml).join('')}</div><form class="ask" id="askForm"><input id="askIn" placeholder="Describe the symptom or ask about the data" autocomplete="off" aria-label="Message the associate"><button class="btn pri" type="submit">Send</button></form></div></div>`;
 };
 function msgHtml(m,i){
  if(m.w==='me')return `<div class="msg me">${esc(m.x)}</div>`;
  const last=i===S.chat.length-1;
- let h=`<div class="msg ai"><div class="who">Cthulhu Locker associate · on-device</div>${esc(m.x)}`;
+ let h=`<div class="msg ai"><div class="who">Cthulhu Locker associate · scripted prototype</div>${esc(m.x)}`;
  if(m.chips&&last)h+=`<div class="chips">${m.chips.map(c=>`<button data-act="chip:${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
  if(m.sugg&&last)h+=`<div class="sugg">${m.sugg.map(c=>`<button data-act="chip:${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
  if(m.rec){const p=P(m.rec.proc);const rp=routeParts(p.parts);h+=`<div class="rec"><h4>${esc(p.title)}</h4><div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><span class="pill p-ok">Confidence ${Math.round(m.rec.conf*100)}%</span><span class="pill p-mute">${esc(p.time)}</span></div><div style="font-size:14px">Likely cause: ${esc(m.rec.cause)}</div><div style="font-size:14px;margin-top:6px">${rp.map(x=>`${esc(x.n)} × ${x.q}: ${esc(x.src)}`).join('<br>')}</div><div class="src">Sources: ${p.src.map(esc).join(' · ')}</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri sm" data-act="start:${p.id}">Start guided procedure</button><button class="btn sea sm" data-act="genreq:${p.id}">Generate maintenance request</button></div></div>`}
@@ -1381,7 +1381,7 @@ V.packages=()=>`<div class="head"><div><h1>Work packages</h1><p>Availability pac
 V.vendors=()=>`<div class="head"><div><h1>Vendors</h1><p>Contractor performance feeding source selection</p></div></div><div class="card"><table class="stack"><thead><tr><th>Vendor</th><th>Systems</th><th>On-time delivery</th><th>Lead time</th></tr></thead><tbody>${VEND.map(v=>`<tr><td><b>${esc(v.n)}</b><small>Rated ${v.r} / 5</small></td><td>${v.s.map(s=>esc(A(s).name)).join(', ')}</td><td style="min-width:150px">${hbar(v.on)}</td><td class="mono">${v.lead} d</td></tr>`).join('')}</tbody></table><p class="sub" style="margin-top:10px">Vendor names and ratings are sample data.</p></div>`;
 const STG=['Parse','OCR','Chunk','Embed','Index'];
 V.vault=()=>`<div class="head"><div><h1>Knowledge vault</h1><p>Manuals, MRCs, vendor publications, logs and telemetry in the local knowledge base</p></div></div>
- <div class="grid g2"><div class="drop" id="drop" tabindex="0" role="button" data-act="pick"><b>Drop documents to ingest</b><small>Manuals, MRCs, spreadsheets, photos of handwritten logs. Files stay on this device.</small><div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn pri" type="button" data-act="pick">Choose files</button><button class="btn" type="button" data-act="sampledoc">Add a sample log</button></div></div>
+ <div class="grid g2"><div class="drop" id="drop" tabindex="0" role="button" data-act="pick"><b>Drop documents to ingest</b><small>Manuals, MRCs, spreadsheets, photos of handwritten logs. Prototype: indexing is simulated and file contents are not read. Files stay on this device.</small><div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn pri" type="button" data-act="pick">Choose files</button><button class="btn" type="button" data-act="sampledoc">Add a sample log</button></div></div>
  <div class="kpis"><div class="kpi g"><small>Sources</small><b>${S.docs.length}</b><span>${Math.round(S.docs.reduce((s,d)=>s+d.recs,0)).toLocaleString()} records</span></div><div class="kpi b"><small>Fleet tips</small><b>${S.tribal.length}</b><span>${S.tribal.filter(k=>!k.ok).length} awaiting review</span></div></div></div>
  ${logsHtml()}
  <div class="card"><h2>Corpus</h2><table class="stack"><thead><tr><th>Source</th><th>Kind</th><th>Marking</th><th>Pipeline</th></tr></thead><tbody>${S.docs.slice().reverse().map(d=>`<tr><td><b>${esc(d.n)}</b><small>${Math.round(d.recs).toLocaleString()} records</small></td><td>${esc(d.k)}</td><td>${spill(d.cls)}</td><td><div class="stages">${STG.map((s,i)=>`<span class="${i<d.st?'d':i===d.st?'a':''}">${s}</span>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>
@@ -1395,12 +1395,12 @@ V.debrief=()=>{const r=S.run;return `<div class="head"><div><h1>Debrief</h1><p>C
  <label class="full">What should the next maintainer know?<textarea id="dbNote" placeholder="Observations, deviations from the manual, tricks that worked"></textarea></label>
  <label class="chk full"><input id="dbTip" type="checkbox" checked>Share my note as a fleet tip (reviewed before it reaches other ships)</label></div><div class="mfoot"><button class="btn pri" type="submit">Save debrief</button></div></form>
  <div class="card"><h2>Recent debriefs</h2>${S.debriefs.slice().reverse().map(d=>`<div class="q"><i>${esc(d.out)}</i><span><b>${esc(A(d.asset).name)}</b> · ${esc(d.note||d.cause)}</span></div>`).join('')||'<p class="sub">None yet in this session.</p>'}</div>`};
-V.sync=()=>`<div class="head"><div><h1>Edge and sync</h1><p>Offline-first sync, cyber patching and software versions across C6ISR systems</p></div></div>
+V.sync=()=>`<div class="head"><div><h1>Edge and sync</h1><p>Simulated offline-first sync, cyber patching and software versions across C6ISR systems</p></div></div>
  <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><h2>Shared record</h2><p class="sub" style="margin:2px 0 0">${cloudOn()?`Signed in as ${esc(CL.user.email)} (${esc(CL.profile?.role||'')}). Task owners, status and training save to Supabase and update live; the API and MCP server run on Railway.`:CL.st==='err'?'Could not reach the shared record: '+esc(CL.msg):'Not signed in. You are working on demo data stored only in this browser.'}</p></div><button class="btn ${cloudOn()?'':'pri'}" data-act="acctopen">${cloudOn()?'Account':'Sign in'}</button></div>
  <div class="grid g2"><div class="card"><h2>Connectivity</h2><p class="sub">Simulate this ship's link</p><div class="seg">${[['online','Connected'],['dil','Low bandwidth'],['offline','Disconnected']].map(([k,l])=>`<button class="${S.conn===k?'on':''}" data-act="conn:${k}">${l}</button>`).join('')}</div>
- <div class="meta" style="margin-top:16px"><div><small>Node</small>Shipboard edge server</div><div><small>Model</small>Quantized, on device</div><div><small>Telemetry</small>${S.sensors.length} sensors, summarised locally</div><div><small>Mode</small>${S.conn==='online'?'Full sync':S.conn==='dil'?'Compressed deltas':'Store and forward'}</div></div>
+ <div class="meta" style="margin-top:16px"><div><small>Node</small>Simulated edge server</div><div><small>Model</small>None yet; on-device model planned</div><div><small>Telemetry</small>${S.sensors.length} sensors, summarised locally</div><div><small>Mode</small>${S.conn==='online'?'Full sync':S.conn==='dil'?'Compressed deltas':'Store and forward'}</div></div>
  <div class="prog" style="margin-top:8px"><div class="bar"><i id="syncBar" style="width:0%"></i></div><button class="btn pri" data-act="syncnow" ${S.conn==='offline'||!S.queue.length?'disabled':''}>Sync now</button></div></div>
- <div class="card"><h2>Outbound queue · ${S.queue.length}</h2>${S.queue.map(q=>`<div class="q"><i>${esc(q.k)}</i><span>${esc(q.x)}</span></div>`).join('')||'<p class="empty">Everything is synced.</p>'}</div></div>
+ <div class="card"><h2>Outbound queue · ${S.queue.length}</h2>${S.queue.map(q=>`<div class="q"><i>${esc(q.k)}</i><span>${esc(q.x)}</span></div>`).join('')||'<p class="empty">Nothing is waiting to sync.</p>'}</div></div>
  ${autoHtml()}
  ${cyberHtml()}
  <div class="card"><h2>Sync log</h2>${S.synclog.slice().reverse().map(l=>`<div class="q"><i>${esc(l.t.slice(5))}</i><span>${esc(l.x)}</span></div>`).join('')}</div>`;
@@ -2361,7 +2361,7 @@ function render(){
  $('#nTasks').textContent=queueItems().length;$('#nTrn').textContent=trnGaps().length+trnItems().filter(i=>i.pri==='high').length;$('#nQueue').textContent=S.queue.length;
  $('#nRec').textContent=recs().filter(x=>x.pri==='critical'||x.pri==='high').length;$('#nCa').textContent=S.cas.filter(c=>c.stage<7).length;
  const c={online:['','Connected','Edge node online'],dil:['dil','Low bandwidth','Degraded link'],offline:['off','Disconnected','Edge node offline']}[S.conn];
- $('#connDot').className='dot '+c[0];$('#sysDot').className='dot '+c[0];$('#connTxt').textContent=c[1];$('#sysTxt').textContent=c[2];$('#sysSub').textContent=`Local model ready · ${S.sensors.length} sensors live`;
+ $('#connDot').className='dot '+c[0];$('#sysDot').className='dot '+c[0];$('#connTxt').textContent=c[1];$('#sysTxt').textContent=c[2];$('#sysSub').textContent=`Scripted answers · ${S.sensors.length} sample sensors`;
  $('#skill').value=S.skill;if(r==='bridge')drawChart();if(r==='associate'){const l=$('#log');if(l)l.scrollTop=l.scrollHeight}save();
 }
 addEventListener('hashchange',()=>{$('#side').classList.remove('open');if(location.hash==='#request'&&!S.ui.wrKeep)S.ui.wrId=null;S.ui.wrKeep=0;render();$('#main').scrollTop=0});
@@ -2370,7 +2370,7 @@ setInterval(()=>{tick();if(route()==='bridge'&&TW.sel&&TW.el){const p=$('#twpane
 
 /* ---------- modal ---------- */
 let mSave=null;
-function modal(title,fields,onSave){$('#mTitle').textContent=title;$('#mBody').innerHTML=fields.map(f=>`<label class="${f.full?'full':''}">${esc(f.l)}${f.o?`<select id="m_${f.k}">${f.o.map(o=>`<option value="${esc(o[0]??o)}" ${(o[0]??o)==f.v?'selected':''}>${esc(o[1]??o)}</option>`).join('')}</select>`:`<input id="m_${f.k}" type="${f.t||'text'}" value="${esc(f.v??'')}" ${f.req?'required':''}>`}</label>`).join('');mSave=()=>{const o={};fields.forEach(f=>o[f.k]=$('#m_'+f.k).value);onSave(o)};$('#modal').classList.add('show');setTimeout(()=>$('#mBody input,#mBody select')?.focus(),30)}
+function modal(title,fields,onSave){$('#mTitle').textContent=title;$('#mBody').innerHTML=fields.map(f=>`<label class="${f.full?'full':''}">${esc(f.l)}${f.o?`<select id="m_${f.k}">${f.o.map(o=>Array.isArray(o)?o:[o,o]).map(([v,l])=>`<option value="${esc(v)}" ${v==f.v?'selected':''}>${esc(l)}</option>`).join('')}</select>`:`<input id="m_${f.k}" type="${f.t||'text'}" value="${esc(f.v??'')}" ${f.req?'required':''}>`}</label>`).join('');mSave=()=>{const o={};fields.forEach(f=>o[f.k]=$('#m_'+f.k).value);onSave(o)};$('#modal').classList.add('show');setTimeout(()=>$('#mBody input,#mBody select')?.focus(),30)}
 const closeM=()=>$('#modal').classList.remove('show');
 $('#mForm').addEventListener('submit',e=>{e.preventDefault();mSave&&mSave();closeM();render()});
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();$('#results').classList.remove('show')}});
@@ -2481,13 +2481,13 @@ document.addEventListener('change',e=>{
 $('#connBtn').onclick=()=>{location.hash='sync'};
 $('#menuBtn').onclick=()=>$('#side').classList.toggle('open');
 
-function ingest(files){files.forEach(f=>{const n=f.name.toLowerCase();const k=/\.(jpe?g|png|webp)$/.test(n)?'Handwritten log (OCR)':/\.(csv|xlsx?)$/.test(n)?'Structured database':/mrc/.test(n)?'Maintenance requirement cards':/\.pdf$/.test(n)?'Technical manual':'Report';const d={n:f.name,k,recs:Math.max(4,Math.round((f.size||200000)/9000)),cls:'CUI',st:0};S.docs.push(d);const step=()=>{d.st++;if(route()==='vault')render();if(d.st<5)setTimeout(step,k.includes('OCR')?900:600);else{queue('Ingest',d.n);toast(`${d.n} indexed`);render()}};setTimeout(step,400)});render()}
+function ingest(files){files.forEach(f=>{const n=f.name.toLowerCase();const k=/\.(jpe?g|png|webp)$/.test(n)?'Handwritten log (OCR)':/\.(csv|xlsx?)$/.test(n)?'Structured database':/mrc/.test(n)?'Maintenance requirement cards':/\.pdf$/.test(n)?'Technical manual':'Report';const d={n:f.name,k,recs:Math.max(4,Math.round((f.size||200000)/9000)),cls:'CUI',st:0};S.docs.push(d);const step=()=>{d.st++;if(route()==='vault')render();if(d.st<5)setTimeout(step,k.includes('OCR')?900:600);else{queue('Ingest',d.n);toast(`${d.n} added (indexing simulated)`);render()}};setTimeout(step,400)});render()}
 document.addEventListener('dragover',e=>{if(e.target.closest?.('#wrdrop'))e.preventDefault();if(e.target.closest?.('#drop')){e.preventDefault();$('#drop').classList.add('over')}});
 document.addEventListener('dragleave',e=>{if(e.target.closest?.('#drop'))$('#drop').classList.remove('over')});
 document.addEventListener('drop',e=>{if(e.target.closest?.('#wrdrop')){e.preventDefault();wrFiles(e.dataTransfer.files);return}if(e.target.closest?.('#drop')){e.preventDefault();ingest([...e.dataTransfer.files])}});
 document.addEventListener('keydown',e=>{const b=e.target.closest?.('.hot,#drop,#wrdrop');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();b.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 
-function syncNow(){if(S.conn==='offline'||!S.queue.length)return;const n=S.queue.length,ms=S.conn==='dil'?700:300;let i=0;const tk=()=>{i++;const b=$('#syncBar');if(b)b.style.width=(i/n*100)+'%';if(i<n)return setTimeout(tk,ms);const k=S.queue.reduce((o,q)=>(o[q.k]=(o[q.k]||0)+1,o),{});S.synclog.push({t:now(),x:'Pushed '+Object.entries(k).map(([a,v])=>`${v} ${a.toLowerCase()}`).join(', ')+(S.conn==='dil'?' (compressed)':'')+'; pulled fleet tips and updated MRCs'});S.queue=[];S.cyber.sys.forEach(c=>{if(c.st==='queued')c.st='staged'});toast('Sync complete');render()};setTimeout(tk,ms)}
+function syncNow(){if(S.conn==='offline'||!S.queue.length)return;const n=S.queue.length,ms=S.conn==='dil'?700:300;let i=0;const tk=()=>{i++;const b=$('#syncBar');if(b)b.style.width=(i/n*100)+'%';if(i<n)return setTimeout(tk,ms);const k=S.queue.reduce((o,q)=>(o[q.k]=(o[q.k]||0)+1,o),{});S.synclog.push({t:now(),x:'Simulated push: '+Object.entries(k).map(([a,v])=>`${v} ${a.toLowerCase()}`).join(', ')+(S.conn==='dil'?' (compressed)':'')+'. No data left this device'});S.queue=[];S.cyber.sys.forEach(c=>{if(c.st==='queued')c.st='staged'});toast('Simulated sync complete');render()};setTimeout(tk,ms)}
 
 
 /* ---------- tactile layer and keyboard navigation ---------- */
