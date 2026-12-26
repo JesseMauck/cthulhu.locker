@@ -467,7 +467,7 @@ tbody tr:hover{background:rgba(19,37,42,.5)}
 .att{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--hull2);border:1px solid var(--line)}
 .att .thumb{width:64px;height:64px;border-radius:8px;display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:12px}.att .thumb img{width:100%;height:100%;object-fit:cover}
 .k-img{background:#1d3340}.k-xls{background:#11452c;color:#7ff0b4}.k-doc{background:#173a66;color:#9fc8ff}.k-pdf{background:#5a1d1d;color:#ffb0b0}.k-dwg{background:#4a3d14;color:#ffd97a}.k-oth{background:var(--hull3)}
-.att .am b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.att .am small{color:var(--mute);font-size:12px}.att select{margin-top:4px;width:100%;min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--abyss);font-size:13px}
+.att .am b,.att .am a{display:block;font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.att .am a{color:var(--sea);text-decoration:underline;text-underline-offset:3px}.att .am small{color:var(--mute);font-size:12px}.att select{margin-top:4px;width:100%;min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--abyss);font-size:13px}
 .chain{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.chain li{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--grey)}
 .chain li span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--hull3);flex:none}
 .chain li.d{color:var(--mute)}.chain li.d span{background:rgba(47,208,138,.18);color:var(--kelp)}.chain li.a{color:var(--ink);font-weight:700}.chain li.a span{background:var(--kelp);color:#03130b}
@@ -499,6 +499,8 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const now=()=>{const d=new Date();return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+// Next free task number; never reuses one that already has a task or an issue record.
+const nextTid=()=>{let i=2107+RAW.tasks.length;while(RAW.wr['T-'+i]||RAW.tasks.some(t=>t.id==='T-'+i))i++;return 'T-'+i};
 const uid=p=>p+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
 const LV=['','Apprentice','Journeyman','Master'];
 const money=n=>'$'+Math.round(n).toLocaleString('en-US');
@@ -1098,7 +1100,7 @@ function send(text,ctx){
 /* maintenance request: route from associate to stores, homeport, or contract */
 function genRequest(pid,silent){
  const p=P(pid);const sys=A(p.sys);const rp=routeParts(p.parts);
- const t={id:'T-'+(2107+RAW.tasks.length),title:p.title,asset:p.sys,type:'Corrective',pri:low(sys)[1]<50?'critical':'high',status:'pending',date:today()};S.tasks.unshift(t);
+ const t={id:nextTid(),title:p.title,asset:p.sys,type:'Corrective',pri:low(sys)[1]<50?'critical':'high',status:'pending',date:today()};S.tasks.unshift(t);
  const lines=[];let ca=null;
  rp.forEach(x=>{if(x.src==='On ship'){x.m.ship-=x.q;lines.push(`${x.n}: issued from ship's stores`)}else if(x.src==='Homeport supply'){const need=x.q-x.m.ship;x.m.base-=need;x.m.pipe=`Transfer of ${need} in transit from homeport`;queue('Transfer request',`${x.pn} × ${need} homeport → ship`);lines.push(`${x.n}: transfer of ${need} requested from homeport supply`)}else{lines.push(`${x.n}: no stock on ship or at homeport, needs a contract action`);ca=ca||x}});
  let cid=null;
@@ -1112,7 +1114,7 @@ function genRequest(pid,silent){
 function acceptRec(id,silent){
  const r=recs().find(r=>r.id===id);if(!r)return;const s=r.s;const sid=s&&A(s.sys)?s.sys:(A(r.sys)?r.sys:null);
  const title=r.type==='Sensor health'?`Repair or recalibrate sensor ${s.id}`:r.type==='Preventive'?r.title:r.act;
- S.tasks.unshift({id:'T-'+(2107+RAW.tasks.length),title,asset:sid||`${s?.plat||r.plat} ${s?.sub||r.sys}`,type:r.type==='Sensor health'?'Corrective':r.type,pri:r.pri,status:'pending',date:r.type==='Preventive'?r.title.match(/\d{4}-\d\d-\d\d/)?.[0]||today():today()});
+ S.tasks.unshift({id:nextTid(),title,asset:sid||`${s?.plat||r.plat} ${s?.sub||r.sys}`,type:r.type==='Sensor health'?'Corrective':r.type,pri:r.pri,status:'pending',date:r.type==='Preventive'?r.title.match(/\d{4}-\d\d-\d\d/)?.[0]||today():today()});
  S.dismissed.push(id);queue('Task',title);
  S.autolog.push({t:s?.plat||r.plat,x:`${r.type} recommendation accepted: ${title}`});
  if(!silent)toast('Task created from the recommendation');
@@ -1272,7 +1274,7 @@ V.maintenance=()=>{
  const list=S.tasks.filter(t=>S.ui.taskTab==='All'||t.type===S.ui.taskTab);
  return `<div class="head"><div><h1>Maintenance</h1><p>Preventive, condition-based, predictive and corrective work in one queue</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="newwr:SHIPALT">SHIPALT request</button><button class="btn pri" data-act="newwr:2K">New work candidate (2K)</button></div></div>
  <div class="tabs"><button class="${S.ui.taskTab==='Actions'?'on':''}" data-act="ttab:Actions">Outstanding actions · ${qn}</button>${tabs.map(t=>`<button class="${S.ui.taskTab===t?'on':''}" data-act="ttab:${t}">${t} · ${t==='All'?S.tasks.length:S.tasks.filter(x=>x.type===t).length}</button>`).join('')}</div>
- ${S.ui.taskTab==='Actions'?queueHtml():`<div class="card"><table class="stack"><thead><tr><th>Task</th><th>Strategy</th><th>Level</th><th>Assigned to</th><th>Priority</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>${list.map(t=>{const m=tmeta(t);return `<tr><td><button class="tlink" data-act="wr:${esc(t.id)}">${esc(t.title)}</button><small>${esc(S.wr[t.id]?.f.jcn||m.jcn)}${S.wr[t.id]?.att?.length?' · '+S.wr[t.id].att.length+' attachments':''} · ${esc(A(t.asset)?.name||t.asset)}${t.hrs?' · '+t.hrs.toLocaleString()+' man-hours · about '+money(m.cost)+' labor':''}</small></td><td>${spill(t.type)}</td><td>${m.lv} · ${LVN[m.lv]}<small>${esc(m.act)}</small></td><td>${ownSel(t)}</td><td>${spill(t.pri)}</td><td><button class="icon" style="padding:0 4px" data-act="cyc:${esc(t.id)}" title="Change status">${spill(t.status)}</button></td><td class="mono">${esc(t.date)}</td><td style="white-space:nowrap"><button class="icon" data-act="guide:${esc(t.id)}" aria-label="Ask the associate">➜</button><button class="icon" data-act="deltask:${esc(t.id)}" aria-label="Delete task">✕</button></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">No tasks</td></tr>'}</tbody></table></div>`}`;
+ ${S.ui.taskTab==='Actions'?queueHtml():`<div class="card"><table class="stack"><thead><tr><th>Task</th><th>Strategy</th><th>Level</th><th>Assigned to</th><th>Priority</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>${list.map(t=>{const m=tmeta(t);return `<tr><td><button class="tlink" data-act="wr:${esc(t.id)}">${esc(t.title)}</button><small>${esc(S.wr[t.id]?.f.jcn||m.jcn)}${S.wr[t.id]?.att?.length?' · '+attCount(S.wr[t.id].att.length):''} · ${esc(A(t.asset)?.name||t.asset)}${t.hrs?' · '+t.hrs.toLocaleString()+' man-hours · about '+money(m.cost)+' labor':''}</small></td><td>${spill(t.type)}</td><td>${m.lv} · ${LVN[m.lv]}<small>${esc(m.act)}</small></td><td>${ownSel(t)}</td><td>${spill(t.pri)}</td><td><button class="icon" style="padding:0 4px" data-act="cyc:${esc(t.id)}" title="Change status">${spill(t.status)}</button></td><td class="mono">${esc(t.date)}</td><td style="white-space:nowrap"><button class="icon" data-act="guide:${esc(t.id)}" aria-label="Ask the associate">➜</button><button class="icon" data-act="deltask:${esc(t.id)}" aria-label="Delete task">✕</button></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">No tasks</td></tr>'}</tbody></table></div>`}`;
 };
 V.supply=()=>`<div class="head"><div><h1>Supply chain</h1><p>Where every part sits: on the ship, at the homeport supply center, or in the contract pipeline</p></div><button class="btn pri" data-act="new-mat">Add part</button></div>
  <div class="kpis"><div class="kpi g"><small>Ready on ship</small><b>${S.mats.filter(m=>m.ship>=m.min).length}</b><span>of ${S.mats.length} tracked parts</span></div><div class="kpi b"><small>Covered by homeport</small><b>${S.mats.filter(m=>m.ship<m.min&&m.ship+m.base>=m.min).length}</b><span>transfer, no contract</span></div><div class="kpi c"><small>Need a contract</small><b>${S.mats.filter(m=>m.ship+m.base<m.min).length}</b><span>no stock anywhere</span></div></div>
@@ -2076,15 +2078,39 @@ const CH2K_OUT=['Work center supervisor (WCS)','Division officer (DIVO)','Depart
 const CH2K_O=['Work center supervisor (WCS)','Division officer (DIVO)','Department head (7-day review)','Repair officer (O-level screen)',"Ship's force in work",'Completed (2K closed in CSMP)'];
 const CHSA=['Commanding officer','ISIC','TYCOM endorsement','NAVSEA SPM (SHIPALT Record)','AMTIP ranking','FMP fiscal year','Planning yard (SID)','RMMCO approval check (ILS Cert / Master List)','Installation','Completion (4790/CK to MDCO)'];
 const SATITLE=[['K','K · most complex; industrial activity','FMP'],['K-P','K-P · packaged; ship\'s force or AIT','FMP'],['D','D · industrial activity, FMA or ship\'s force','TYCOM'],['F','F · less complex; FMA or ship\'s force','TYCOM'],['TEMPALT','TEMPALT · temporary; remove within one year','Technical sponsor'],['OPALT','OPALT · operational, interim','Technical sponsor'],['AER','AER · alteration equivalent to repair','SPM review']];
-const ATTURL={};
+/* Attachment files live in this browser (IndexedDB); the issue record keeps only their name, size and type. */
+const ATTURL={},ATTGONE=new Set(),ATTMAX=25*1048576;
+const ATTMIME={pdf:'application/pdf',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',rtf:'application/rtf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',heic:'image/heic',dwg:'application/octet-stream',dxf:'application/octet-stream'};
+const ATTACCEPT=Object.keys(ATTMIME).map(e=>'.'+e).join(',');
+const extOf=n=>n.includes('.')?n.split('.').pop().toLowerCase():'';
+const attViews=n=>/^(pdf|png|jpe?g|gif|webp|bmp)$/.test(extOf(n)); // the browser can show these; the rest download
+let attDbP=null;
+const attDb=()=>attDbP||(attDbP=new Promise((ok,no)=>{const q=indexedDB.open('cthulhuos.files',1);q.onupgradeneeded=()=>q.result.createObjectStore('files',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}).catch(e=>{attDbP=null;throw e}));
+const attTx=async(mode,fn)=>{const db=await attDb();return new Promise((ok,no)=>{const tx=db.transaction('files',mode),q=fn(tx.objectStore('files'));tx.oncomplete=()=>ok(q?.result);tx.onerror=tx.onabort=()=>no(tx.error)})};
+function attDrop(id){if(ATTURL[id])URL.revokeObjectURL(ATTURL[id]);delete ATTURL[id];attTx('readwrite',st=>st.delete(id)).catch(e=>console.warn('attachment delete',e))}
+async function attLoad(r){const need=r.att.filter(a=>!ATTURL[a.id]&&!ATTGONE.has(a.id));if(!need.length)return;
+ await Promise.all(need.map(async a=>{let f=null;try{f=await attTx('readonly',st=>st.get(a.id))}catch(e){console.warn('attachment read',e)}
+  if(ATTURL[a.id])return;if(f)ATTURL[a.id]=URL.createObjectURL(f.blob);else ATTGONE.add(a.id)}));
+ const l=$('.atts');if(l&&route()==='request'&&wrRec()===r)l.innerHTML=attList(r)}
+// Remove files whose issue or draft no longer exists. Files under a day old stay, so undo still works.
+async function attSweep(){const keep=new Set((RAW.wrDraft?.att||[]).map(a=>a.id));RAW.tasks.forEach(t=>(RAW.wr[t.id]?.att||[]).forEach(a=>keep.add(a.id)));
+ try{const all=await attTx('readonly',st=>st.getAllKeys());for(const id of all)if(!keep.has(id)){const f=await attTx('readonly',st=>st.get(id));if(f&&Date.now()-f.t>864e5)attDrop(id)}}catch(e){console.warn('attachment sweep',e)}}
+function attAdd(r,files){const bad=[];let n=0;
+ [...files].forEach(fl=>{const x=extOf(fl.name),why=!ATTMIME[x]?'file type not supported':!fl.size?'file is empty':fl.size>ATTMAX?'larger than 25 MB':'';
+  if(why){bad.push(`${fl.name}: ${why}`);return}
+  // The type comes from our list, never from the file, so an attachment can't open as a web page.
+  const id=uid('A')+Date.now().toString(36),[k,kl]=attKind(fl.name),blob=new Blob([fl],{type:ATTMIME[x]});
+  ATTURL[id]=URL.createObjectURL(blob);r.att.push({id,n:fl.name,s:fl.size,k,kl,c:k==='img'?'Photo of fault':k==='xls'?'Parts list':k==='dwg'?'Drawing or SID':'Report'});n++;
+  attTx('readwrite',st=>st.put({id,blob,t:Date.now()})).catch(e=>{console.warn('attachment save',e);toast(`${fl.name} could not be saved in this browser. It stays available only until you close or reload this page.`)})});
+ bad.slice(0,3).forEach(b=>toast('Not attached. '+b));if(bad.length>3)toast(`${bad.length-3} more files not attached`);return n}
 const chainOf=r=>r.path==='SHIPALT'?CHSA:(r.f.lvl||'O').startsWith('O')?CH2K_O:CH2K_OUT;
 const nextJsn=()=>String(4100+Object.keys(S.wr).length+(S.wrN=(S.wrN||0)+1)).padStart(4,'0');
 const uicOf=p=>({'CVN-78':'N00078','CVN-79':'N00079','DDG-X':'N0DDGX','FFG-X':'N0FFGX'}[p]||'N00000');
 function newDraft(path,sys){const a=A(sys||S.ui.asset)||S.assets[0],p=a.p,wc=(DEPT[a.id]||'XX')+'01',jsn=nextJsn(),pr=P(procFor(a.id));
  return {path,f:{ship:p,uic:uicOf(p),wc,jsn,date:today(),sys:a.id,noun:low(a)[0],eic:'',apl:'',ser:'',loc:'',mrc:'',when:'Sensor alert (Cthulhu Locker)',how:'Out of tolerance',pri:'3 · Routine',casrep:'None',safety:false,desc:'',rec:pr?`Perform ${pr.title.toLowerCase()} (${pr.id}).`:'',lvl:'O · Organizational (ship\'s force)',act:"Ship's force",defer:'Not deferred',mh:8,
   orig:'Commanding officer via chain',title:'F',cat:'Technical (NAVSEA approves)',sac:'Ship\'s Maintenance Manager',isic:'',tycom:p.startsWith('CVN')?'AIRFOR':'SURFOR',subj:'',just:'',appl:'All ships of the class',inst:"Ship's force (WC 991)",sid:false,fy:'FY 2028',tdate:''},parts:(pr?.parts||[]).map(x=>({nsn:M(x.pn)?.nsn||'',n:x.n,q:x.q})),att:[]}}
-function wrRec(){const id=S.ui.wrId;if(id){if(!S.wr[id]){const t=S.tasks.find(x=>x.id===id);if(!t)return null;const d=newDraft('2K',t.asset);const m=tmeta(t);Object.assign(d.f,{noun:t.title,desc:t.title+'.',lvl:m.lv==='O'?d.f.lvl:m.lv==='I'?'I · Intermediate (IMA / RMC)':'D · Depot (shipyard / OEM)',act:m.act,mh:t.hrs||8,date:t.date});d.step=t.status==='completed'?chainOf(d).length-1:t.status==='in progress'?chainOf(d).length-2:2;d.hist=[{t:t.date,w:'Imported',x:'Existing CSMP item'}];S.wr[id]=d}return S.wr[id]}
- if(!S.wrDraft||S.wrDraft.path!==S.ui.wrPath)S.wrDraft=newDraft(S.ui.wrPath||'2K');return S.wrDraft}
+function wrRec(id=S.ui.wrId){if(id){if(!S.wr[id]){const t=S.tasks.find(x=>x.id===id);if(!t)return null;const d=newDraft('2K',t.asset);const m=tmeta(t);Object.assign(d.f,{noun:t.title,desc:t.title+'.',lvl:m.lv==='O'?d.f.lvl:m.lv==='I'?'I · Intermediate (IMA / RMC)':'D · Depot (shipyard / OEM)',act:m.act,mh:t.hrs||8,date:t.date});d.step=t.status==='completed'?chainOf(d).length-1:t.status==='in progress'?chainOf(d).length-2:2;d.hist=[{t:t.date,w:'Imported',x:'Existing CSMP item'}];S.wr[id]=d}return S.wr[id]}
+ const path=S.ui.wrPath||'2K';if(!S.wrDraft||S.wrDraft.path!==path)S.wrDraft=newDraft(path);return S.wrDraft}
 const FL=(r,id,l,type,opt={})=>{const v=r.f[id];const ro=opt.ro?'readonly':'';const fl=opt.full?'full':opt.half?'half':'';
  if(type==='select')return `<label class="${fl}">${l}<select id="f-${id}" data-f="${id}">${opt.o.map(o=>{const [val,lab]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${val==v?'selected':''}>${esc(lab)}</option>`}).join('')}</select>${opt.h?`<small>${opt.h}</small>`:''}</label>`;
  if(type==='textarea')return `<label class="${fl}">${l}<textarea id="f-${id}" data-f="${id}" placeholder="${esc(opt.ph||'')}">${esc(v)}</textarea></label>`;
@@ -2092,9 +2118,12 @@ const FL=(r,id,l,type,opt={})=>{const v=r.f[id];const ro=opt.ro?'readonly':'';co
  return `<label class="${fl}">${l}<input id="f-${id}" data-f="${id}" type="${type}" value="${esc(v)}" ${ro} placeholder="${esc(opt.ph||'')}">${opt.h?`<small>${opt.h}</small>`:''}</label>`};
 const attKind=n=>{const e=n.split('.').pop().toLowerCase();return /^(png|jpe?g|gif|webp|heic|bmp)$/.test(e)?['img','Image']:/^(xlsx?|csv)$/.test(e)?['xls','Excel']:/^(docx?|rtf)$/.test(e)?['doc','Word']:e==='pdf'?['pdf','PDF']:/^(dwg|dxf)$/.test(e)?['dwg','Drawing']:['oth',e.toUpperCase()]};
 const kb=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-function attHtml(r){return `<div class="wrsec"><h3>Attachments</h3><p class="sub">Photos of the fault, parts lists (Excel), test and QA forms (Word or PDF), drawings and SIDs. Files stay on this device until sync.</p>
- <div class="drop" id="wrdrop" tabindex="0" role="button" data-act="wrpick"><b>Drop files or choose</b><small>Images, Excel (.xlsx, .csv), Word (.docx), PDF, drawings</small></div>
- <div class="atts">${r.att.map(a=>`<div class="att"><div class="thumb k-${a.k}">${a.k==='img'&&ATTURL[a.id]?`<img src="${ATTURL[a.id]}" alt="">`:`<span>${esc(a.kl)}</span>`}</div><div class="am"><b title="${esc(a.n)}">${esc(a.n)}</b><small>${esc(a.kl)} · ${kb(a.s)}</small><select data-att="${a.id}" aria-label="Attachment type">${['Photo of fault','Parts list','Test form','QA form','Drawing or SID','Technical manual excerpt','Other'].map(c=>`<option ${c===a.c?'selected':''}>${c}</option>`).join('')}</select></div><button class="icon" data-act="wrattdel:${a.id}" aria-label="Remove ${esc(a.n)}">✕</button></div>`).join('')}</div></div>`}
+const attCount=n=>n+(n===1?' attachment':' attachments');
+const attList=r=>r.att.map(a=>{const u=ATTURL[a.id],gone=ATTGONE.has(a.id),v=attViews(a.n),nm=esc(a.n);
+ return `<div class="att"><div class="thumb k-${esc(a.k)}">${a.k==='img'&&u&&v?`<img src="${u}" alt="">`:`<span>${esc(a.kl)}</span>`}</div><div class="am">${u?`<a href="${u}" title="${nm}" ${v?'target="_blank" rel="noopener"':`download="${nm}"`}>${nm}</a>`:`<b title="${nm}">${nm}</b>`}<small>${esc(a.kl)} · ${kb(a.s)}${u?v?' · opens in a new tab':' · downloads':gone?' · file not in this browser':''}</small><select data-att="${esc(a.id)}" aria-label="Attachment type for ${nm}">${['Report','Photo of fault','Parts list','Test form','QA form','Drawing or SID','Technical manual excerpt','Other'].map(c=>`<option ${c===a.c?'selected':''}>${c}</option>`).join('')}</select></div><button class="icon" data-act="wrattdel:${esc(a.id)}" aria-label="Remove ${nm}">✕</button></div>`}).join('');
+function attHtml(r){attLoad(r);return `<div class="wrsec"><h3>Reports and attachments</h3><p class="sub">Attach inspection and test reports, parts lists, photos of the fault and drawings. Files are saved in this browser only: they are not shared with other people, and their contents are not read or analyzed. Use sample files only, never CUI or classified files.</p>
+ <div class="drop" id="wrdrop" tabindex="0" role="button" data-act="wrpick"><b>Drop files or choose</b><small>PDF, Excel, Word, CSV, images and drawings, up to 25 MB each</small></div>
+ <div class="atts">${attList(r)}</div></div>`}
 function partsHtml(r){return `<div class="wrsec"><h3>Parts and material</h3><div class="scroll"><table class="ptab"><thead><tr><th>NSN</th><th>Noun name</th><th>Qty</th><th>Location</th><th></th></tr></thead><tbody>${r.parts.map((p,i)=>{const m=S.mats.find(x=>x.nsn===p.nsn);return `<tr><td><input data-p="${i}:nsn" value="${esc(p.nsn)}" placeholder="0000-00-000-0000"></td><td><input data-p="${i}:n" value="${esc(p.n)}"></td><td><input data-p="${i}:q" type="number" min="1" value="${p.q}" style="width:70px"></td><td>${m?`${spill(mstat(m))}<small>ship ${m.ship} · homeport ${m.base}</small>`:'<small>Not in stock records</small>'}</td><td><button class="icon" data-act="wrpdel:${i}" aria-label="Remove part">✕</button></td></tr>`}).join('')||'<tr><td colspan="5" class="sub">No parts yet.</td></tr>'}</tbody></table></div><button class="btn sm" data-act="wrpadd">Add part</button></div>`}
 function routeHtml(r,tid){const ch=chainOf(r),st=r.step??0;
  return `<div class="card wrroute"><h2>Routing</h2><p class="sub">${r.path==='SHIPALT'?'Configuration change: up the administrative chain to NAVSEA':'Repair work candidate: CSMP to the maintenance activity'}</p><ol class="chain">${ch.map((c,i)=>`<li class="${i<st?'d':i===st?'a':''}"><span>${i<st?'✓':i+1}</span>${esc(c)}</li>`).join('')}</ol>
@@ -2116,18 +2145,18 @@ function wrAct(act,arg){
  const r=wrRec();
  if(act==='wrpath'){S.ui.wrPath=arg;S.ui.wrId=null;S.wrDraft=null;render();return}
  if(act==='wrreset'){S.wrDraft=null;render();return}
- if(act==='wrpick'){$('#fileIn').click();return}
- if(act==='wrattdel'){r.att=r.att.filter(a=>a.id!==arg);render();return}
+ if(act==='wrpick'){$('#fileIn').accept=ATTACCEPT;$('#fileIn').click();return}
+ if(act==='wrattdel'){r.att=r.att.filter(a=>a.id!==arg);attDrop(arg);render();return}
  if(act==='wrpadd'){r.parts.push({nsn:'',n:'',q:1});render();return}
  if(act==='wrpdel'){r.parts.splice(+arg,1);render();return}
  if(act==='wrsave'){toast('Saved to the CSMP record');queue('CSMP update',r.f.jcn);render();return}
  if(act==='wrsubmit'){const f=r.f;f.jcn=`${f.uic}-${f.wc}-${f.jsn}`;
   if(r.path==='2K'&&!f.desc.trim()){toast('Add a description of the problem first');$('#f-desc')?.focus();return}
   if(r.path==='SHIPALT'&&!f.subj.trim()){toast('Add a subject first');$('#f-subj')?.focus();return}
-  const id='T-'+(2107+S.tasks.length+Object.keys(S.wr).length);const lv=r.path==='SHIPALT'?'D':f.lvl[0];
+  const id=nextTid();const lv=r.path==='SHIPALT'?'D':f.lvl[0];
   const type=r.path==='SHIPALT'?'Modernization':/Sensor/.test(f.when)?'Condition-based':/PMS/.test(f.when)?'Preventive':'Corrective';
   S.tasks.unshift({id,title:r.path==='SHIPALT'?`SHIPALT (Title ${f.title}): ${f.subj}`:`${f.noun}: ${f.how.toLowerCase()}`,asset:f.sys,type,pri:['critical','high','medium','low'][+f.pri?.[0]-1]||'medium',status:'pending',date:f.date||today(),hrs:+f.mh||8,lv,act:r.path==='SHIPALT'?f.inst:f.act});
-  r.step=1;r.hist=[{t:now(),w:r.path==='SHIPALT'?'Ship Alteration Coordinator':'ABE1 R. Marsh (WCS)',x:r.path==='SHIPALT'?'Request drafted and sent to the commanding officer':'Work candidate created ('+r.att.length+' attachments)'}];
+  r.step=1;r.hist=[{t:now(),w:r.path==='SHIPALT'?'Ship Alteration Coordinator':'ABE1 R. Marsh (WCS)',x:r.path==='SHIPALT'?'Request drafted and sent to the commanding officer':'Work candidate created ('+attCount(r.att.length)+')'}];
   S.wr[id]=r;S.wrDraft=null;queue(r.path==='SHIPALT'?'SHIPALT request':'Work candidate (2K)',f.jcn||f.subj);toast(`${r.path==='SHIPALT'?'SHIPALT request':'Work candidate'} ${f.jcn} created`);S.ui.wrId=id;render();return}
  if(act==='wra'){const [a,tid]=arg.split(':');const rr=S.wr[tid],ch=chainOf(rr),t=S.tasks.find(x=>x.id===tid);
   if(a==='approve'){rr.hist.push({t:now(),w:ch[rr.step],x:'Approved and routed'});rr.step=Math.min(ch.length-1,rr.step+1);if(t){t.status=rr.step>=ch.length-1?'completed':rr.step>=ch.length-2?'in progress':'scheduled'}}
@@ -2135,7 +2164,7 @@ function wrAct(act,arg){
   if(a==='return'){rr.hist.push({t:now(),w:ch[rr.step],x:'Returned to originator for more information'});rr.step=0;if(t)t.status='pending'}
   queue('Routing',`${rr.f.jcn} ${a}`);render()}
 }
-function wrFiles(files){const r=wrRec();if(!r)return;[...files].forEach(fl=>{const id=uid('A'),[k,kl]=attKind(fl.name);if(k==='img'&&fl instanceof Blob)ATTURL[id]=URL.createObjectURL(fl);r.att.push({id,n:fl.name,s:fl.size||0,k,kl,c:k==='img'?'Photo of fault':k==='xls'?'Parts list':k==='doc'?'Test form':k==='dwg'?'Drawing or SID':'Other'})});render()}
+function wrFiles(files){const r=wrRec();if(!r)return;const n=attAdd(r,files);if(n)toast(attCount(n)+' added');render()}
 /* availability work package */
 const AVM=[[-360,'BAWP status letter','SURFMEPP'],[-240,'Work candidates screened and brokered','Maintenance Team / RMC / ISIC'],[-120,'Work Package Integration Conference (WPIC)','RMC port engineer'],[-90,'Change deferral requests submitted','TYCOM N43'],[-60,'Work package locked and sent to contracting','NSA project manager'],[-33,"Ship's force concurrent work package built","Ship's force"],[0,'Availability start (A)','Ship superintendent'],[150,'Completed work packages (CWP) and closeout','QA and SURFMEPP']];
 function availHtml(){const A0=plus(118),add=n=>{const d=new Date(A0);d.setDate(d.getDate()+n);return ymd(d)},td=today();
@@ -2370,11 +2399,11 @@ setInterval(()=>{tick();if(route()==='bridge'&&TW.sel&&TW.el){const p=$('#twpane
 
 /* ---------- modal ---------- */
 let mSave=null;
-function modal(title,fields,onSave){$('#mTitle').textContent=title;$('#mBody').innerHTML=fields.map(f=>`<label class="${f.full?'full':''}">${esc(f.l)}${f.o?`<select id="m_${f.k}">${f.o.map(o=>Array.isArray(o)?o:[o,o]).map(([v,l])=>`<option value="${esc(v)}" ${v==f.v?'selected':''}>${esc(l)}</option>`).join('')}</select>`:`<input id="m_${f.k}" type="${f.t||'text'}" value="${esc(f.v??'')}" ${f.req?'required':''}>`}</label>`).join('');mSave=()=>{const o={};fields.forEach(f=>o[f.k]=$('#m_'+f.k).value);onSave(o)};$('#modal').classList.add('show');setTimeout(()=>$('#mBody input,#mBody select')?.focus(),30)}
+function modal(title,fields,onSave){$('#mTitle').textContent=title;$('#mBody').innerHTML=fields.map(f=>`<label class="${f.full?'full':''}">${esc(f.l)}${f.o?`<select id="m_${f.k}">${f.o.map(o=>Array.isArray(o)?o:[o,o]).map(([v,l])=>`<option value="${esc(v)}" ${v==f.v?'selected':''}>${esc(l)}</option>`).join('')}</select>`:f.t==='file'?`<input id="m_${f.k}" type="file" multiple accept="${ATTACCEPT}">${f.h?`<small>${esc(f.h)}</small>`:''}`:`<input id="m_${f.k}" type="${f.t||'text'}" value="${esc(f.v??'')}" ${f.req?'required':''}>`}</label>`).join('');mSave=()=>{const o={};fields.forEach(f=>{const i=$('#m_'+f.k);o[f.k]=f.t==='file'?[...i.files]:i.value});onSave(o)};$('#modal').classList.add('show');setTimeout(()=>$('#mBody input,#mBody select')?.focus(),30)}
 const closeM=()=>$('#modal').classList.remove('show');
 $('#mForm').addEventListener('submit',e=>{e.preventDefault();mSave&&mSave();closeM();render()});
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();$('#results').classList.remove('show')}});
-const newTask=asset=>modal('New maintenance task',[{k:'title',l:'Task',full:1,req:1},{k:'asset',l:'System',o:S.assets.map(a=>[a.id,a.name]),v:asset},{k:'type',l:'Strategy',o:['Preventive','Condition-based','Predictive','Corrective']},{k:'pri',l:'Priority',o:['low','medium','high','critical'],v:'medium'},{k:'date',l:'Date',t:'date',v:today()}],o=>{S.tasks.unshift({id:'T-'+(2107+RAW.tasks.length),...o,status:'pending'});queue('Task',o.title);toast('Task created and queued for sync')});
+const newTask=asset=>modal('New maintenance task',[{k:'title',l:'Task',full:1,req:1},{k:'asset',l:'System',o:S.assets.map(a=>[a.id,a.name]),v:asset},{k:'type',l:'Strategy',o:['Preventive','Condition-based','Predictive','Corrective']},{k:'pri',l:'Priority',o:['low','medium','high','critical'],v:'medium'},{k:'date',l:'Date',t:'date',v:today()},{k:'files',l:'Reports (optional)',t:'file',full:1,h:'PDF, Excel, Word, CSV, images or drawings, up to 25 MB each. Saved in this browser only. No CUI.'}],({files,...o})=>{const id=nextTid();S.tasks.unshift({id,...o,status:'pending'});queue('Task',o.title);const n=files.length?attAdd(wrRec(id),files):0;toast(`Task ${id} created${n?' with '+attCount(n):''}. Open it under Maintenance.`)});
 
 /* ---------- actions ---------- */
 let undo=null;
@@ -2433,7 +2462,7 @@ document.addEventListener('click',e=>{
   case 'adv':advance(arg);break;
   case 'award':{const [id,...n]=arg.split(':');advance(id,n.join(':'));break}
   case 'ms':{const [id,i]=arg.split(':');const c=CA(id);c.ms[+i].done=today();c.spent=Math.round(c.award.p*c.ms.filter(m=>m.done).length/c.ms.length);c.ev.push({d:today(),s:'ktr',w:c.award.n,x:`${c.ms[+i].n} reported complete.`,st:6});c.ev.push({d:today(),s:'gov',w:"Contracting officer's representative",x:`Verified: ${c.ms[+i].n}.`,st:6});render();break}
-  case 'pick':$('#fileIn').click();break;
+  case 'pick':$('#fileIn').accept='';$('#fileIn').click();break;
   case 'sampledoc':ingest([{name:'V-2 logbook page 22.jpg',size:2400000}]);break;
   case 'vote':S.tribal.find(k=>k.id===arg).v++;render();break;
   case 'verify':S.tribal.find(k=>k.id===arg).ok=true;toast('Tip verified and attached to the procedure');render();break;
@@ -2475,7 +2504,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='ctxSkill'||e.target.id==='skill'){S.skill=e.target.value;render();toast(`Guidance tailored for ${LV[S.skill]}`)}
  if(e.target.id==='fileIn'){if(route()==='request')wrFiles(e.target.files);else ingest([...e.target.files]);e.target.value=''}
  if(e.target.dataset.own){const t=S.tasks.find(x=>x.id===e.target.dataset.own);if(t){t.owner=e.target.value;save();toast(`${t.id} assigned to ${PN(t.owner)[1]}`);render();cloudTask(t)}}
- if(e.target.dataset.att){const a=wrRec()?.att.find(x=>x.id===e.target.dataset.att);if(a)a.c=e.target.value}
+ if(e.target.dataset.att){const a=wrRec()?.att.find(x=>x.id===e.target.dataset.att);if(a){a.c=e.target.value;save()}}
  if(e.target.dataset.f&&['ship','title','lvl'].includes(e.target.dataset.f))render();
 });
 $('#connBtn').onclick=()=>{location.hash='sync'};
@@ -2514,6 +2543,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('#result
 
 const boot=d=>{if(d&&d.v===8)S=d;render()};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(null);
+attSweep();
 $('.me').addEventListener('click',()=>acctOpen());$('.me').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();acctOpen()}});acctChip();cloudStart();
 window.__ct={get S(){return S},get RAW(){return RAW},get ROUTES(){return ROUTES},get TW(){return TW}};
 }
