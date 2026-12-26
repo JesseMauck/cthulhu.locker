@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cthulhu Locker</title>
+<meta name="claude:search" content="Marketing website for Cthulhu Locker, a prototype maintenance and decision platform for complex systems such as naval ships, aerospace fleets and critical infrastructure. The prototype uses sample data and scripted rules; an on-device language model is planned. Scrolling flies a 3D camera from the horizon over an aircraft carrier, down through its hangar and machinery, under the hull to a giant octopus in the deep, and back up beside an unmanned vessel. Below are a data pipeline, digital twin showcase, sector cards and a case study.">
+<script src="journey/journey.js?v=1" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800;125,800&family=Cinzel:wght@700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--abyss:#02070a;--deep:#061419;--ink:#eef5f3;--mute:#9db0b2;--grey:#5f7377;--kelp:#2fd08a;--sea:#3a9ee6;--glass:rgba(255,255,255,.055);--gl:rgba(255,255,255,.13);--hd:"Archivo",system-ui,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--abyss);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--hd);font-stretch:112%;font-weight:800;line-height:1.02;margin:0;letter-spacing:-.01em}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{width:min(1240px,100% - 32px);margin-inline:auto}
+.glass{background:var(--glass);border:1px solid var(--gl);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-radius:20px}
+.btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--gl);background:var(--glass);backdrop-filter:blur(10px);cursor:pointer;font-size:15px;color:var(--ink)}
+.btn:hover{border-color:rgba(255,255,255,.35)}
+.btn.pri{background:var(--kelp);border-color:var(--kelp);color:#03130b}
+.btn.pri:hover{background:#48e2a0}
+:focus-visible{outline:2px solid var(--kelp);outline-offset:3px}
+.rv{opacity:1}
+.js .rv{opacity:0;transform:translateY(36px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:fixed;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--kelp),var(--sea));z-index:60}
+header{position:fixed;top:12px;left:0;right:0;z-index:50;transition:top .3s}
+header .in{display:flex;align-items:center;gap:18px;padding:10px 10px 10px 18px;border-radius:999px;transition:background .3s,border-color .3s}
+header.top .in{background:transparent;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.logo b{font-family:Cinzel,serif;font-size:21px;color:#fff}.logo b span{color:var(--kelp)}
+.logo small{display:block;font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:-3px}
+nav.links{display:flex;gap:4px;margin-left:auto}
+nav.links a{white-space:nowrap;padding:10px 14px;border-radius:999px;text-decoration:none;font-size:15px;color:var(--mute);font-weight:500}
+nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.07)}
+.mbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
+.mbtn i,.mbtn i::before,.mbtn i::after{display:block;width:18px;height:2px;background:var(--ink);border-radius:2px;position:relative;transition:transform .3s}
+.mbtn i::before,.mbtn i::after{content:"";position:absolute;left:0}.mbtn i::before{top:-6px}.mbtn i::after{top:6px}
+.open .mbtn i{background:transparent}.open .mbtn i::before{transform:translateY(6px) rotate(45deg)}.open .mbtn i::after{transform:translateY(-6px) rotate(-45deg)}
+@media(max-width:1200px){nav.links{display:none}header .hcta{display:none}.mbtn{margin-left:auto}}
+.menu{position:fixed;inset:0;z-index:45;display:grid;align-content:start;padding:110px 0 40px;background:rgba(2,7,10,.72);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;overflow-y:auto}
+.open .menu{opacity:1;visibility:visible}
+.menu .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px}
+.menu h4{margin:0 0 10px;color:var(--kelp);font-size:14px;font-weight:600}
+.menu a.big{display:block;font-family:var(--hd);font-stretch:112%;font-weight:800;font-size:clamp(30px,4vw,48px);line-height:1.15;text-decoration:none;transform:translateY(16px);opacity:0;transition:transform .5s,opacity .5s,color .2s}
+.open .menu a.big{transform:none;opacity:1}
+.menu a.big:hover{color:var(--kelp)}
+.menu details{border-top:1px solid var(--gl);padding:12px 0}
+.menu summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+.menu summary::after{content:"+";color:var(--kelp)}.menu details[open] summary::after{content:"–"}
+.menu details p{margin:8px 0 0;color:var(--mute);font-size:15px}
+</style>
+<div class="bar" id="bar"></div>
+<header id="hdr" class="top">
+ <div class="wrap"><div class="in glass">
+  <a class="logo" href="#top" aria-label="Cthulhu Locker home"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fd08a"/><stop offset="1" stop-color="#3a9ee6"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="#071a1c" stroke="url(#lg)" stroke-width="2.5"/><path d="M20 30C19 15 45 15 44 30c0 5-3 8-4 9H24c-1-1-4-4-4-9z" fill="url(#lg)"/><circle cx="27.5" cy="28" r="2.4" fill="#03080a"/><circle cx="36.5" cy="28" r="2.4" fill="#03080a"/><g fill="none" stroke="url(#lg)" stroke-width="2.8" stroke-linecap="round"><path d="M24 39c-2 7-9 6-8 12"/><path d="M29 39c-1 9-6 10-4 16"/><path d="M35 39c1 9 6 10 4 16"/><path d="M40 39c2 7 9 6 8 12"/></g></svg><span><b><span>Cthulhu</span> Locker</b></span></a>
+  <nav class="links" aria-label="Main"><a href="#platform">Platform</a><a href="#twin">Digital twin</a><a href="#sectors">Sectors</a><a href="#security">Security</a><a href="#work">Work and training</a><a href="#stack">Integrations</a><a href="#case">Case study</a></nav>
+  <a class="btn pri hcta" href="app/">Open the prototype</a>
+  <button class="mbtn glass" id="mbtn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i></button>
+ </div></div>
+</header>
+<div class="menu" id="menu">
+ <div class="wrap grid">
+  <div><h4>Explore</h4><a class="big" href="#platform">Platform</a><a class="big" href="#twin">Digital twin</a><a class="big" href="#sectors">Sectors</a><a class="big" href="#security">Security</a><a class="big" href="#work">Work and training</a><a class="big" href="#case">Case study</a><a class="big" href="#contact">Contact</a></div>
+  <div><h4>Sectors</h4>
+   <details><summary>Naval fleets</summary><p>Carriers, destroyers, frigates and unmanned craft, at sea or in a shipyard availability.</p></details>
+   <details><summary>Aerospace and aviation</summary><p>Squadrons, depots and flight lines with engine, airframe and avionics health.</p></details>
+   <details><summary>Space bases and launch ranges</summary><p>Pads, propellant farms, tracking stations and ground support equipment.</p></details>
+   <details><summary>Military data and C6ISR</summary><p>Networks, command and control, sensors and the software that runs them.</p></details>
+   <details><summary>Critical infrastructure</summary><p>Power, water, ports, data centers and the industrial control systems behind them.</p></details>
+   <details><summary>Shipyards and industrial sites</summary><p>Dry docks, cranes, robotic welding and the supply chain feeding them.</p></details>
+  </div>
+  <div><h4>Get started</h4><a class="btn pri" href="app/">Open the prototype</a><p style="color:var(--mute);font-size:15px;margin-top:16px">cthulhu.locker</p></div>
+ </div>
+</div>
+
+<style>
+.trip{position:relative;background:var(--abyss)}
+.track{position:absolute;inset:0}.tstage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#02070a}
+.tstage canvas,.tstage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .8s}
+.tstage>img{opacity:0}.tstage>img.on{opacity:1}
+.tstage canvas{opacity:0}.trip.live .tstage canvas{opacity:1}
+.tstage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(2,7,10,.8) 0%,rgba(2,7,10,.52) 30%,transparent 58%),linear-gradient(180deg,rgba(2,7,10,.5),transparent 18%)}
+.tcover{position:absolute;inset:0;background:#02070a;opacity:0;pointer-events:none}
+.trip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:45vh;background:linear-gradient(transparent,var(--abyss));pointer-events:none;z-index:1}
+.stop{position:relative;height:200vh;pointer-events:none}
+#stop-0{height:150vh}
+.stop>div{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;padding:96px 0 40px;z-index:2}
+.stop .txt{max-width:500px;pointer-events:auto;text-shadow:0 1px 18px rgba(2,7,10,.7)}
+.stop h2{font-size:clamp(34px,4.1vw,60px);text-wrap:balance}
+.stop p{color:#d5e3e1;font-size:clamp(17px,1.35vw,19px);margin:20px 0 0}
+.stop p.note{font-size:15px;margin-top:12px;color:var(--mute)}.stop .note a{color:var(--kelp);text-decoration:underline;text-underline-offset:3px}
+.stop .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.stop h1{font-size:clamp(46px,7vw,108px);max-width:9ch}
+.stop h1 em{font-style:normal;color:var(--kelp)}
+#stop-0 .txt{max-width:620px}.stop .btn{text-shadow:none}
+.wear{margin-top:24px;padding:18px 20px;text-shadow:none;background:rgba(4,16,20,.72)}
+.wear dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 20px;margin:12px 0 0}
+.wear dt{grid-row:1;color:var(--mute);font-size:14px}.wear dd{margin:0;font-weight:600;font-size:16px;white-space:nowrap}
+.wear svg{display:block;width:100%;height:auto}
+.wear small{display:block;color:var(--mute);font-size:13px;margin-top:10px}
+.hc{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transition:opacity .4s;z-index:1}
+.hc span{padding:6px 12px;border-radius:999px;font-size:14px;white-space:nowrap;background:rgba(4,16,20,.78);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.hc b{color:var(--c);font-weight:600}
+.hc i{width:1px;height:30px;background:linear-gradient(var(--c),transparent)}
+.gauge{position:absolute;right:max(16px,calc((100% - 1240px)/2));top:50%;transform:translateY(-50%);z-index:3;display:grid;justify-items:end;gap:14px;font-size:14px;text-align:right}
+.gauge ol{list-style:none;margin:0;padding:0;border-right:1px solid rgba(255,255,255,.28)}
+.gauge a{display:block;padding:7px 16px 7px 12px;color:#b9cacb;text-decoration:none;position:relative;text-shadow:0 1px 10px #02070a}
+.gauge ol a::after{content:"";position:absolute;right:-1px;top:50%;width:9px;height:1px;background:rgba(255,255,255,.45)}
+.gauge ol a:not([aria-current]) span{opacity:0;transition:opacity .2s}.gauge ol:hover a span,.gauge ol:focus-within a span{opacity:1!important}
+.gauge a:hover{color:var(--ink)}
+.gauge a[aria-current]{color:var(--ink);font-weight:600}.gauge a[aria-current]::after{width:14px;height:3px;margin-top:-1px;background:var(--kelp)}
+.gauge output{font-family:var(--hd);font-stretch:112%;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink);text-shadow:0 1px 10px #02070a}
+.skip{color:#b9cacb;text-underline-offset:4px;padding:8px 0}.skip:hover{color:var(--ink)}
+@media(max-width:900px){
+ .tstage::after{background:linear-gradient(0deg,rgba(2,7,10,.94) 0%,rgba(2,7,10,.8) 34%,transparent 66%),linear-gradient(180deg,rgba(2,7,10,.6),transparent 16%)}
+ .stop>div{align-items:flex-end;padding-bottom:max(36px,env(safe-area-inset-bottom))}
+ .stop .txt,#stop-0 .txt{max-width:none}
+ .stop h1{max-width:none;font-size:clamp(40px,11.4vw,84px)}.stop p{margin-top:14px}.hc{display:none}
+ .gauge{top:84px;transform:none;grid-auto-flow:column;align-items:center;left:16px;right:16px;justify-content:space-between}.gauge ol{display:none}
+}
+@media(max-height:640px){.wear svg{display:none}.wear dl{margin-top:0}.stop h1{font-size:clamp(36px,9vh,60px);max-width:none}}
+</style>
+<section class="trip" id="top" aria-label="A journey through the ship">
+ <div class="track"><div class="tstage" id="tstage">
+  <img class="on" src="journey/0.webp" alt="An aircraft carrier under way at dusk with an unmanned vessel alongside" fetchpriority="high">
+  <canvas id="tcanvas" aria-hidden="true"></canvas>
+  <div class="tcover" id="tcover"></div>
+  <div id="tmarks" aria-hidden="true"></div>
+  <nav class="gauge" id="gauge" aria-label="Stops on the journey" hidden>
+   <output id="tdepth" aria-live="off"></output>
+   <ol><li><a href="#stop-0"><span>Horizon</span></a></li><li><a href="#stop-1"><span>Flight deck</span></a></li><li><a href="#stop-2"><span>Hangar</span></a></li><li><a href="#stop-3"><span>Arresting gear</span></a></li><li><a href="#stop-4"><span>Under the hull</span></a></li><li><a href="#stop-5"><span>The deep</span></a></li><li><a href="#stop-6"><span>Surface</span></a></li></ol>
+   <a class="skip" href="#platform">Skip the tour</a>
+  </nav>
+ </div></div>
+ <div class="stop" id="stop-0"><div><div class="wrap"><div class="txt">
+  <h1>Every complex system, <em>ready</em>.</h1>
+  <p>Cthulhu Locker is a maintenance and decision layer in development for ships, bases, spacecraft and critical infrastructure. Scroll to come aboard and follow one fault from the horizon to the part that caused it.</p>
+  <p class="note">The working prototype runs on sample data and scripted rules. <a href="#status">See what works today</a></p>
+  <div class="row"><a class="btn pri" href="#platform">Explore the platform</a><a class="btn" href="app/">Open the prototype</a></div>
+ </div></div></div></div>
+ <div class="stop" id="stop-1"><div><div class="wrap"><div class="txt">
+  <h2>The ship is always reporting.</h2>
+  <p>Catapults, elevators and the plant give off readings around the clock. In the prototype, simulated sensors feed a health score for every system and mark the ones that need a person.</p>
+ </div></div></div></div>
+ <div class="stop" id="stop-2"><div><div class="wrap"><div class="txt">
+  <h2>The records need work before the ship does.</h2>
+  <p>Typos, impossible dates, missing hull numbers. The prototype shows a proposed correction beside each sample entry, and a reviewer accepts, edits or rejects it. Reading photographed pages is planned.</p>
+ </div></div></div></div>
+ <div class="stop" id="stop-3"><div><div class="wrap"><div class="txt">
+  <h2>One cable, 32 hours from its limit.</h2>
+  <p>Wear on the engine 2 purchase cable is climbing. From simulated readings, the prototype projects the trend, shows where the part is and lays out a plan. A person approves it before work starts.</p>
+  <div class="wear glass"><svg viewBox="0 0 420 112" role="img" aria-label="Cable wear rising to 73.3 percent, with a projection that crosses the 75 percent warning limit in about 32 hours"><path d="M0 30H420" stroke="#e9bf55" stroke-dasharray="5 6"/><text x="0" y="21" fill="#e9bf55" font-size="13">Warning at 75%</text><path d="M0 102L22 99 44 100 66 92 88 94 110 86 132 87 154 78 176 80 198 71 220 72 242 62 264 60 286 51" fill="none" stroke="#2fd08a" stroke-width="2.5" stroke-linejoin="round"/><path d="M286 51L372 30 412 20" fill="none" stroke="#ff7a62" stroke-width="2.5" stroke-dasharray="4 5"/><circle cx="286" cy="51" r="5" fill="#2fd08a"/><circle cx="372" cy="30" r="5" fill="#ff7a62"/></svg>
+   <dl><dt>Wear now</dt><dd>73.3%</dd><dt>Part</dt><dd>On board</dd><dt>Job</dt><dd>4 h, crew of 4</dd></dl><small>Sample data from the prototype</small></div>
+ </div></div></div></div>
+ <div class="stop" id="stop-4"><div><div class="wrap"><div class="txt">
+  <h2>No signal down here. That is what we are designing for.</h2>
+  <p>The plan is to run the model, the manuals and the twin on the ship's own hardware, so a lost link does not stop the work. Today the prototype simulates the lost link and the sync, and its answers are scripted.</p>
+ </div></div></div></div>
+ <div class="stop" id="stop-5"><div><div class="wrap"><div class="txt">
+  <h2>What the fleet knows should not leave with the sailor.</h2>
+  <p>Manuals, past repairs, and tips from sailors who have since moved on. Locker is designed to find the few that matter to this part and show where each one came from. The prototype does this with a small set of sample sources.</p>
+ </div></div></div></div>
+ <div class="stop" id="stop-6"><div><div class="wrap"><div class="txt">
+  <h2>Back on the surface, every hull should learn.</h2>
+  <p>When the link returns, the goal is for one repair to reach the whole fleet: carriers, destroyers and unmanned craft that have nobody aboard to ask. Fleet sync is simulated today.</p>
+  <div class="row"><a class="btn pri" href="app/">Open the prototype</a><a class="btn" href="#platform">See how it works</a></div>
+ </div></div></div></div>
+</section>
+
+
+<style>
+.say{padding:clamp(80px,12vw,180px) 0}
+.say h2{font-size:clamp(34px,5.4vw,80px);max-width:18ch}
+.say h2 .w{color:#2a3a3e;transition:color .4s}
+.say h2 .w.lit{color:var(--ink)}
+.say h2 .w.k.lit{color:var(--kelp)}
+.say p{color:var(--mute);max-width:620px;margin-top:28px;font-size:19px}
+</style>
+<section class="say" id="platform">
+ <div class="wrap">
+  <h2 id="sayh">Maintenance data is messy. Readiness depends on <span class="k">turning it into action</span> before the system goes down.</h2>
+  <p class="rv">Logbooks carry typos and wrong dates, manuals run to thousands of pages, sensors drift, and the expert who knew the fix rotated out last month. Locker is being built to turn all of it into one plan a maintainer can trust and a commander can sign.</p>
+ </div>
+</section>
+
+<style>
+.pipe{position:relative}
+.pipe .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:clamp(24px,5vw,72px)}
+.steps{display:flex;flex-direction:column}
+.step{min-height:78vh;display:flex;flex-direction:column;justify-content:center;opacity:.32;transition:opacity .5s}
+.step.on{opacity:1}
+.step .n{font-family:var(--hd);font-weight:800;font-size:15px;color:var(--kelp);margin-bottom:14px}
+.step h3{font-size:clamp(34px,4.4vw,64px)}
+.step p{color:var(--mute);font-size:18px;max-width:440px;margin:18px 0 0}
+.step ul{margin:16px 0 0;padding-left:18px;color:#cfdcdb;font-size:16px}
+.stage{position:sticky;top:100px;height:calc(100vh - 140px);display:flex;align-items:center}
+.screen{position:relative;width:100%;aspect-ratio:1200/782;border-radius:20px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px var(--gl)}
+.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .7s,transform 1.2s}
+.screen img.on{opacity:1;transform:none}
+.tag{position:absolute;left:16px;bottom:16px;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600}
+@media(max-width:900px){.pipe .wrap{grid-template-columns:minmax(0,1fr)}.stage{position:sticky;top:76px;height:auto;z-index:2;padding:8px 0;background:linear-gradient(var(--abyss) 80%,transparent)}.step{min-height:60vh}}
+</style>
+<section class="pipe" aria-label="How Locker works">
+ <div class="wrap">
+  <div class="steps" id="steps">
+   <div class="step" data-img="0"><div class="n">01 · Clean</div><h3>Fix the record before you trust it.</h3><p>Typos, impossible dates, missing fields and near-duplicates each get a proposed fix. The prototype works on sample log entries; reading uploaded files and photographed pages is planned.</p><ul><li>Each proposed fix carries a confidence score</li><li>Reviewers accept, edit or reject in one click</li></ul></div>
+   <div class="step" data-img="1"><div class="n">02 · Label</div><h3>Every entry tagged and searchable.</h3><p>Records are labelled by system, component, failure mode and action, and each correction is kept with the entry so it can guide later labels.</p><ul><li>Common labels across platforms</li><li>Reviewer edits saved as structured feedback</li></ul></div>
+   <div class="step" data-img="2"><div class="n">03 · Retrieve</div><h3>The right page, for this hull, right now.</h3><p>The associate brings together manual references, maintenance cards, history, sensor readings and fleet tips, and adapts to the maintainer's skill level. Today it follows scripted rules over sample data.</p><ul><li>Lists the sample sources behind each recommended repair</li><li>Planned: a language model on the edge node that works with no link</li></ul></div>
+   <div class="step" data-img="3"><div class="n">04 · Recommend</div><h3>From alarm to a signed plan.</h3><p>Predictive, condition-based and preventive recommendations open into a plan: checklist, parts location, start-by date, maintenance level and the contract route if parts are missing.</p><ul><li>Ship stores, homeport transfer or contract action</li><li>Impact traced to system, subsystem and mission</li></ul></div>
+   <div class="step" data-img="4"><div class="n">05 · Accountable human</div><h3>Autonomy where it has earned it.</h3><p>Each action type has its own autonomy level. Contracts and software patches always need named approvals, and sample calibration figures show how often a recommendation proves right.</p><ul><li>From human-only to autonomous, by risk</li><li>A named person behind every approval</li></ul></div>
+  </div>
+  <div class="stage"><div class="screen" id="screen">
+   <img class="on" src="img/logs.webp" alt="Log cleaning queue with proposed records and confidence scores">
+   <img src="img/sensors.webp" alt="Condition monitoring with simulated sensor charts and recommendations" loading="lazy">
+   <img src="img/associate.webp?v=2" alt="Associate chat giving a sourced repair recommendation" loading="lazy">
+   <img src="img/rec.webp" alt="Recommendation with evidence, parts and prescriptive plan" loading="lazy">
+   <img src="img/cyber.webp" alt="Cyber patching and approvals table" loading="lazy">
+   <span class="tag glass" id="stag">Clean</span>
+  </div></div>
+ </div>
+</section>
+
+<style>
+.twin{padding:clamp(90px,12vw,170px) 0 80px;position:relative}
+.twin::before{content:"";position:absolute;inset:0;background:radial-gradient(900px 500px at 70% 30%,rgba(58,158,230,.16),transparent 60%),radial-gradient(700px 400px at 20% 80%,rgba(47,208,138,.1),transparent 60%);pointer-events:none}
+.sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:34px}
+.sec-h h2{font-size:clamp(36px,5vw,72px);max-width:14ch}
+.sec-h p{color:var(--mute);max-width:440px;margin:0}
+.tabs{display:inline-flex;gap:4px;padding:5px;border-radius:999px;margin-bottom:18px;flex-wrap:wrap}
+.tabs button{border:0;background:none;color:var(--mute);font:600 15px Inter,sans-serif;min-height:42px;padding:0 18px;border-radius:999px;cursor:pointer}
+.tabs button.on{background:var(--kelp);color:#03130b}
+.view{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:1286/741;box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 1px var(--gl)}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
+.view img.on{opacity:1}
+.cap{position:absolute;right:18px;bottom:18px;max-width:340px;padding:16px 18px;font-size:15px}
+.cap b{display:block;font-family:var(--hd);font-stretch:112%;font-size:20px;margin-bottom:4px}
+.cap span{color:#cfdcdb}
+@media(max-width:700px){.cap{position:static;max-width:none;margin-top:12px;border-radius:16px}.view{aspect-ratio:auto}.view img{position:relative;display:none}.view img.on{display:block}}
+.decks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:22px}
+.decks div{padding:16px;border-radius:16px}
+.decks b{display:block;font-size:15px}.decks small{color:var(--mute);font-size:14px}
+</style>
+<section class="twin" id="twin">
+ <div class="wrap">
+  <div class="sec-h rv"><h2>Walk the ship before you board it.</h2><p>A 3D digital twin shows key systems in place, deck by deck. Select a system to see its health, simulated sensors, open work, contracts and records.</p></div>
+  <div class="tabs glass rv" id="tabs" role="tablist"></div>
+  <div class="view rv" id="view"></div>
+  <div class="decks rv">
+   <div class="glass"><b>04 · flight deck</b><small>Catapults, arresting gear, jet blast deflectors, deck-edge elevators</small></div>
+   <div class="glass"><b>1st deck · hangar bays</b><small>Aircraft maintenance, fire curtains, elevator doors</small></div>
+   <div class="glass"><b>2nd and 4th decks</b><small>Berthing, laundry, vacuum sewage zones, workshops, zonal electrical</small></div>
+   <div class="glass"><b>Lower decks</b><small>Propulsion plants, double-height magazines, fuel tanks, shafting</small></div>
+  </div>
+  <div class="sec-h rv" style="margin-top:72px"><h3 style="font-size:clamp(24px,3vw,34px);margin:0">Zoom into a ticket and step inside.</h3><p>Every open ticket has a compartment built around it: the equipment, the crew working it, and the faulty part outlined in red.</p></div>
+  <div class="rooms"><figure class="glass rv"><img src="img/room_hab.webp" alt="Main laundry and berthing: 3D compartment from the digital twin" loading="lazy"><figcaption><b>Main laundry and berthing</b><span>Fire-damaged washer flagged; berthing racks and vent duct behind it.</span></figcaption></figure><figure class="glass rv"><img src="img/room_welv.webp" alt="Weapons elevator 3 trunk: 3D compartment from the digital twin" loading="lazy"><figcaption><b>Weapons elevator 3 trunk</b><span>Ordnance platform in motion; the landing-3 door interlock is the fault.</span></figcaption></figure><figure class="glass rv"><img src="img/room_arr.webp" alt="Advanced arresting gear: 3D compartment from the digital twin" loading="lazy"><figcaption><b>Advanced arresting gear</b><span>Purchase cable drum, motor and the overheating water twister.</span></figcaption></figure><figure class="glass rv"><img src="img/room_lch.webp" alt="EMALS power conversion: 3D compartment from the digital twin" loading="lazy"><figcaption><b>EMALS power conversion</b><span>Two arc-damaged cabinets beside the energy storage machines.</span></figcaption></figure><figure class="glass rv"><img src="img/room_vcht.webp" alt="Vacuum sewage collection: 3D compartment from the digital twin" loading="lazy"><figcaption><b>Vacuum sewage collection</b><span>Collection tanks, vacuum pumps, heads and the scaled pipe run.</span></figcaption></figure><figure class="glass rv"><img src="img/room_fuel.webp" alt="JP-5 pump room: 3D compartment from the digital twin" loading="lazy"><figcaption><b>JP-5 pump room</b><span>Filter/separator 2 at its pressure-drop limit, transfer pumps and valves.</span></figcaption></figure></div>
+ </div>
+</section>
+
+<style>
+.sectors{padding:clamp(80px,10vw,150px) 0}
+.rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px max(16px,calc((100% - 1240px)/2)) 24px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.card{flex:0 0 min(400px,84vw);scroll-snap-align:start;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;min-height:540px;position:relative}
+.card .art{height:230px;position:relative;background:linear-gradient(180deg,#0b2730,#05121a)}
+.card .art svg{position:absolute;inset:0;width:100%;height:100%}
+.card .body{padding:22px 24px 26px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card h3{font-size:28px}
+.card p{margin:0;color:var(--mute);font-size:15.5px}
+.card ul{margin:4px 0 0;padding-left:18px;font-size:15px;color:#cfdcdb}
+.card .k{margin-top:auto;padding-top:12px;border-top:1px solid var(--gl);font-size:14px;color:var(--kelp);font-weight:600}
+.rnav{display:flex;gap:8px}
+.rnav button{width:48px;height:48px;border-radius:50%;cursor:pointer;color:var(--ink);font-size:20px}
+.dash{stroke-dasharray:6 8;animation:dash 6s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-140}}
+</style>
+<section class="sectors" id="sectors">
+ <div class="wrap sec-h rv"><h2>One platform. Any complex system.</h2><div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><p>The aim is to solve the common problems once and reuse the solution across fleets, bases and industries. The prototype covers naval ships; the other sectors show where the same approach could go.</p><div class="rnav"><button class="glass" id="prev" aria-label="Previous sector">←</button><button class="glass" id="next" aria-label="Next sector">→</button></div></div></div>
+ <div class="rail" id="rail"></div>
+</section>
+
+<style>
+.caps{padding:40px 0 clamp(80px,10vw,150px)}
+.cgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+.cbox{border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px;overflow:hidden;position:relative}
+.cbox h3{font-size:clamp(24px,2.4vw,32px)}
+.cbox p{margin:0;color:var(--mute);font-size:15.5px}
+.cbox img{border-radius:14px;margin-top:auto;box-shadow:0 0 0 1px var(--gl)}
+.c7{grid-column:span 7}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media(max-width:900px){.c7,.c5,.c4{grid-column:span 12}}
+.spark{height:120px;margin-top:auto}
+.lvls{display:grid;gap:8px;margin-top:auto}
+.lvls div{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);font-size:14.5px}
+.lvls i{font-style:normal;font-size:12.5px;padding:3px 10px;border-radius:999px;background:rgba(47,208,138,.15);color:var(--kelp)}
+.lvls i.h{background:rgba(255,107,107,.14);color:#ff8b8b}.lvls i.a{background:rgba(233,191,85,.15);color:#e9bf55}
+</style>
+<section class="caps" id="security">
+ <div class="wrap">
+  <div class="sec-h rv"><h2>Designed for the edge, the yard and the watch floor.</h2><p>What a maintainer, supply officer, contracting officer and cyber watch need, in one place. The prototype walks through each workflow with sample data.</p></div>
+  <div class="cgrid">
+   <div class="cbox glass c7 rv"><h3>Condition monitoring that explains itself</h3><p>Simulated telemetry from four sample ships. Predictive, condition-based and preventive recommendations show the trend, the limit, the deferral risk and the parts.</p><svg class="spark" id="spark" viewBox="0 0 600 120" preserveAspectRatio="none" aria-label="Simulated sensor trend approaching a warning limit"></svg></div>
+   <div class="cbox glass c5 rv"><h3>Human at the apex</h3><p>Autonomy is set per action type and capped where the stakes are high.</p><div class="lvls"><div>Report faulty sensors<i>Autonomous</i></div><div>Clean and label logs<i class="a">Supervised</i></div><div>Requisitions and transfers<i class="a">Advisory</i></div><div>Contract actions<i class="h">Human only</i></div><div>Software and cyber patches<i class="h">Human only</i></div></div></div>
+   <div class="cbox glass c4 rv"><h3>Cyber and software</h3><p>Stage, approve, apply, verify and roll back patches across C6ISR systems. Applying needs ISSM and commanding officer approval. The patches and systems are simulated.</p><img src="img/cyber.webp" alt="Cyber patching table" loading="lazy"></div>
+   <div class="cbox glass c4 rv"><h3>Request to award to impact</h3><p>A maintenance request flows from the associate to requirement, RFP, bids, award and performance monitoring, then back to system and mission readiness.</p><img src="img/contracts.webp" alt="Government and contractor swimlane" loading="lazy"></div>
+   <div class="cbox glass c4 rv"><h3>Guided procedures</h3><p>Step-by-step repairs with warnings, tools, parts and fleet tips, tailored for apprentice, journeyman or master, and text you can copy out and print. The steps are illustrative.</p><img src="img/procedure.webp" alt="Guided procedure with steps and tips" loading="lazy"></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.stack{padding:clamp(70px,9vw,130px) 0}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.tiers div{padding:22px;border-radius:22px}.tiers h3{font-size:20px;margin-bottom:10px}
+.tiers span{display:inline-block;margin:0 6px 8px 0;padding:6px 12px;border-radius:999px;font-size:13.5px;background:rgba(255,255,255,.05);border:1px solid var(--gl)}
+.via{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.via b{padding:10px 16px;border-radius:999px;font-weight:600;font-size:14.5px}
+</style>
+<section class="work" id="work">
+ <div class="wrap">
+  <div class="sec-h rv"><h2>Every action has an owner.</h2><p>One queue shows everything outstanding across maintenance, approvals, contracts, cyber and data review, and who it is waiting on. Training is checked against the work each person is assigned.</p></div>
+  <div class="wgrid">
+   <figure class="glass rv"><img src="img/queue.webp" alt="Outstanding actions queue grouped by owner" loading="lazy"><figcaption><b>Outstanding actions</b><span>Filter to yourself or anyone on the crew, see what is overdue, and reassign in one step.</span></figcaption></figure>
+   <figure class="glass rv"><img src="img/training.webp" alt="Required training matrix and qualification gaps" loading="lazy"><figcaption><b>Required training</b><span>3-M PQS, tag-out, gas-free, electrical safety and OEM courses. A task owned by someone whose qualification has lapsed is flagged before work starts.</span></figcaption></figure>
+  </div>
+  <div class="wpts">
+   <div class="glass rv"><b>Named accountability</b><span>Owners follow the work center, the routing step or the contracting role.</span></div>
+   <div class="glass rv"><b>Supervisor sign-off</b><span>Only supervisors can record a completion, and the record says who signed.</span></div>
+   <div class="glass rv"><b>Shared and live</b><span>For signed-in users, task owners, status and training update across the crew as they change.</span></div>
+   <div class="glass rv"><b>Audit trail</b><span>Changes to shared tasks, work requests and training are logged with who made them and when.</span></div>
+  </div>
+ </div>
+</section>
+<style>
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:8px}
+.rooms figure,.wgrid figure{margin:0;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.rooms img,.wgrid img{width:100%;display:block;aspect-ratio:16/10;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.rooms figure:hover img,.wgrid figure:hover img{transform:scale(1.04)}
+.rooms figcaption,.wgrid figcaption{padding:16px 18px 18px;display:grid;gap:4px}.rooms figcaption b,.wgrid figcaption b{font-size:17px}.rooms figcaption span,.wgrid figcaption span{color:var(--mute,#9fb0b3);font-size:14.5px;line-height:1.5}
+.work{padding:clamp(80px,10vw,150px) 0}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:20px}
+.wgrid img{aspect-ratio:1190/760}
+.wpts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:20px}
+.wpts>div{padding:18px;border-radius:16px;display:grid;gap:6px}.wpts span{color:var(--mute,#9fb0b3);font-size:14.5px;line-height:1.5}
+</style>
+<section class="stack" id="stack">
+ <div class="wrap">
+  <div class="sec-h rv"><h2>Designed to plug into the Navy maintenance stack.</h2><p>Locker is meant to read and write through the systems of record instead of replacing them, over MCP, REST/OData or batch exchange, with every write approved by a named person. No Navy system is connected today.</p></div>
+  <div class="tiers">
+   <div class="glass rv"><h3>Ship level</h3><span>Ships' 3-M</span><span>OMMS-NG / SNAP</span><span>CSMP</span><span>SKED</span><span>VSB</span><span>OARS</span></div>
+   <div class="glass rv"><h3>Planning and execution</h3><span>RMAIS</span><span>NMD</span><span>NMMES</span><span>SMIP</span></div>
+   <div class="glass rv"><h3>Alterations and modernization</h3><span>NDE</span><span>NDE-NM</span><span>AMPS</span><span>ILS Cert</span><span>CDMD-OA</span><span>TAMS</span></div>
+   <div class="glass rv"><h3>Readiness and cost</h3><span>MFOM → DRRS-N</span><span>CASREP</span><span>PMSMIS</span><span>Master Job Catalog</span><span>VAMOSC</span></div>
+  </div>
+  <div class="via rv"><b class="glass">Live MCP server for agents</b><b class="glass">REST API</b><b class="glass">Postgres with row-level security</b><b class="glass">Audit log on shared records</b><b class="glass">Planned: batch upline when disconnected</b></div>
+  <p class="src" style="margin-top:12px">The prototype API runs at <span style="font-family:ui-monospace,monospace">api-production-c060a1dc.up.railway.app</span> (REST under /api/v1, MCP at /mcp) and acts only as the signed-in user. Production targets CAC/PKI identity and accredited hosting.</p>
+  <p class="src" style="margin-top:16px">Connections to Navy systems are simulated in the prototype. System names and roles change over time; confirm against NAVSEA and TYCOM guidance.</p>
+ </div>
+</section>
+<style>
+.case{padding:clamp(80px,10vw,150px) 0;position:relative;overflow:hidden}
+.case .bg2{position:absolute;inset:0;background:url(img/twin_island.webp) center/cover;opacity:.18;filter:saturate(.6)}
+.case .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,5vw,64px);align-items:center}
+@media(max-width:900px){.case .wrap{grid-template-columns:minmax(0,1fr)}}
+.case h2{font-size:clamp(36px,4.6vw,66px)}
+.case p{color:#cfdcdb}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:24px 0}
+.facts div{padding:16px;border-radius:16px}
+.facts b{display:block;font-family:var(--hd);font-stretch:112%;font-size:clamp(26px,3vw,40px);color:var(--kelp);line-height:1.05}
+.facts small{color:var(--mute);font-size:14px}
+.src{font-size:13px;color:var(--grey)}.src a{color:var(--mute)}
+</style>
+<section class="case" id="case">
+ <div class="bg2" aria-hidden="true"></div>
+ <div class="wrap">
+  <div class="rv">
+   <h2>Case study: a Ford-class carrier between deployments.</h2>
+   <p>After a 326-day deployment, USS Gerald R. Ford entered its first Planned Incremental Availability at Norfolk Naval Shipyard on July 7, 2026. The prototype models how Locker would track the work: vacuum sewage blockages, launch and recovery wear, weapons elevators, F-35C integration and fire damage, all traced to mission readiness.</p>
+   <div class="facts">
+    <div class="glass"><b data-n="326">326</b><small>days deployed, 2025 to 2026</small></div>
+    <div class="glass"><b>$<span data-n="400">400</span>K</b><small>per sewage acid flush (GAO)</small></div>
+    <div class="glass"><b><span data-n="958">958</span></b><small>launches and arrested landings by January 2020 (SAR)</small></div>
+    <div class="glass"><b><span data-n="172">172</span></b><small>sustained sorties a day, current estimate (SAR)</small></div>
+   </div>
+   <p class="src">Facts from public sources: <a href="https://www.navy.mil/Press-Office/News-Stories/display-news/Article/4537840/norfolk-naval-shipyard-welcomes-uss-gerald-r-ford-for-its-first-planned-increme/">U.S. Navy</a>, <a href="https://www.militarytimes.com/off-duty/military-culture/2020/03/25/it-costs-the-navy-400k-to-flush-its-prized-carriers-frequent-clogging-plumbing/">GAO via Military Times</a>, and the CVN 78 Selected Acquisition Report, December 2019. Health figures, tasks and contracts in the prototype are sample data.</p>
+  </div>
+  <div class="screen rv" style="aspect-ratio:1200/782"><img class="on" src="img/kpp.webp" alt="Class performance baseline and ownership cost in the prototype" loading="lazy"></div>
+ </div>
+</section>
+
+<style>
+.edge{padding:clamp(70px,9vw,130px) 0}
+.egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+.egrid div{padding:26px;border-radius:24px}
+.egrid b{display:block;font-family:var(--hd);font-stretch:112%;font-size:26px;margin-bottom:8px}
+.egrid ul{margin:0;padding-left:18px;color:var(--mute);font-size:15.5px}
+.egrid li+li{margin-top:6px}
+@media(max-width:700px){</style>
+<section class="edge" id="status">
+ <div class="wrap">
+  <div class="sec-h rv"><h2>Designed to work connected, degraded or dark.</h2><p>Ships lose their link, so Locker is planned to run on the ship's edge node and sync when the link returns. Here is how much of that exists now.</p></div>
+  <div class="egrid">
+   <div class="glass rv"><b>Works today</b><ul><li>3D twin with a compartment for each ticket</li><li>Action queue, training checks and guided procedures</li><li>Task owners, status and training shared between signed-in users</li><li>REST API and MCP server over the sample database</li></ul></div>
+   <div class="glass rv"><b>Simulated today</b><ul><li>The associate's answers, which follow scripted rules</li><li>Document reading and indexing</li><li>Sensor telemetry and software patching</li><li>Lost links, offline queue and fleet sync</li><li>Connections to Navy systems</li></ul></div>
+   <div class="glass rv"><b>Planned</b><ul><li>A language model on the ship's own hardware, with answers that cite their sources</li><li>Reading real manuals, logs and photographed pages</li><li>Store and forward sync over weak or broken links</li><li>Verified fleet tips shared with sister ships and unmanned craft</li></ul></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.cta{padding:clamp(90px,12vw,170px) 0;text-align:center;position:relative;overflow:hidden}
+.cta::before{content:"";position:absolute;inset:0;background:url(img/twin_cut.webp) center/cover;opacity:.22}
+.cta::after{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,transparent,var(--abyss))}
+.cta .wrap{position:relative;z-index:1}
+.cta h2{font-size:clamp(40px,7vw,104px);max-width:14ch;margin:0 auto}
+.cta p{color:#cfdcdb;max-width:560px;margin:22px auto 30px}
+footer{border-top:1px solid var(--gl);padding:50px 0 36px;color:var(--mute);font-size:15px}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:28px}
+footer h4{color:var(--ink);margin:0 0 10px;font-size:14px}
+footer a{display:block;text-decoration:none;padding:3px 0}footer a:hover{color:var(--ink)}
+footer .fine{grid-column:1/-1;border-top:1px solid var(--gl);padding-top:20px;font-size:13px;color:var(--grey)}
+@media(max-width:800px){footer .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="cta" id="contact">
+ <div class="wrap rv">
+  <h2>See your fleet the way Locker does.</h2>
+  <p>Open the prototype: the digital twin with its ticket rooms, the action queue, training, the associate, condition monitoring, contracts and cyber, all with sample data.</p>
+  <a class="btn pri" href="app/">Open the prototype</a>
+ </div>
+</section>
+<footer>
+ <div class="wrap">
+  <div><a class="logo" href="#top"><span><b style="font-family:Cinzel,serif;font-size:21px;color:#fff"><span style="color:var(--kelp)">Cthulhu</span> Locker</b></span></a><p style="margin:12px 0 0">A maintenance and decision layer for complex systems, in development.</p><p style="margin:6px 0 0">cthulhu.locker</p></div>
+  <div><h4>Platform</h4><a href="#platform">How it works</a><a href="#twin">Digital twin</a><a href="#security">Security</a></div>
+  <div><h4>Sectors</h4><a href="#sectors">Naval</a><a href="#sectors">Aerospace</a><a href="#sectors">Space bases</a><a href="#sectors">Infrastructure</a></div>
+  <div><h4>Company</h4><a href="#case">Case study</a><a href="#contact">Contact</a></div>
+  <p class="fine">Prototype. No language model is connected yet; answers are scripted, and document reading and fleet sync are simulated. Ships, sensors, parts, vendors and contracts shown in the product are sample data; carrier facts are from public reporting. Unclassified.</p>
+ </div>
+</footer>
+
+<script src="app/vendor/three-0.128.0.min.js" defer></script>
+<script>
+{
+document.documentElement.classList.add('js');
+const $=s=>document.querySelector(s),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* header, progress, parallax */
+const hdr=$('#hdr'),bar=$('#bar');
+const onScroll=()=>{const y=scrollY,h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?y/h*100:0)+'%';hdr.classList.toggle('top',y<40);};
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+/* menu */
+const mb=$('#mbtn');const setMenu=o=>{document.body.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':''};
+mb.addEventListener('click',()=>setMenu(!document.body.classList.contains('open')));
+document.querySelectorAll('.menu a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+/* reveal */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+/* word lighting */
+const sh=$('#sayh');const wrapWords=(node,k)=>[...node.childNodes].map(n=>n.nodeType===3?n.textContent.split(/(\s+)/).map(w=>w.trim()?`<span class="w${k?' k':''}">${w}</span>`:w).join(''):`${wrapWords(n,true)}`).join('');
+sh.innerHTML=wrapWords(sh,false);const words=[...sh.querySelectorAll('.w')];
+const light=()=>{const r=sh.getBoundingClientRect(),p=Math.min(1,Math.max(0,(innerHeight*.85-r.top)/(r.height+innerHeight*.35)));const n=reduce?words.length:Math.round(p*words.length);words.forEach((w,i)=>w.classList.toggle('lit',i<n))};
+addEventListener('scroll',light,{passive:true});light();
+/* pinned pipeline */
+const imgs=[...document.querySelectorAll('#screen img')],stag=$('#stag'),names=['Clean','Label','Retrieve','Recommend','Accountable human'];
+const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=+e.target.dataset.img;document.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s===e.target));imgs.forEach((im,j)=>im.classList.toggle('on',j===i));stag.textContent=names[i]}}),{rootMargin:'-45% 0px -45% 0px'});
+document.querySelectorAll('.step').forEach(s=>sio.observe(s));document.querySelector('.step').classList.add('on');
+/* twin tabs */
+const TV=[['Physical','twin_overview','Shipyard twin','The carrier in the graving dock with markers on key systems.'],['Cutaway','twin_cut','Deck levels','Slice the hull and step through decks; each level lists its systems and their health.'],['X-ray','twin_xray','Inside the hull','Compartments, piping and cable runs, colored by system health.'],['Thermal and stress','twin_thermal','Heat and load','Illustrative stress concentrations and hot equipment, drawn from sample data.'],['Logistics flow','twin_logistics','Material in motion','Parts moving from warehouse to dock, pier to ship, and data from test basin to tower.'],['Flight deck','twin_deck','Walk the deck','First-person tour stops from the flight deck to the dry dock floor.']];
+$('#view').innerHTML=TV.map((t,i)=>`<img src="img/${t[1]}.webp" alt="Digital twin, ${t[0]} view" ${i?'loading="lazy"':''} class="${i?'':'on'}">`).join('')+`<div class="cap glass" id="cap"></div>`;
+$('#tabs').innerHTML=TV.map((t,i)=>`<button role="tab" aria-selected="${!i}" class="${i?'':'on'}" data-i="${i}">${t[0]}</button>`).join('');
+const setTab=i=>{document.querySelectorAll('#tabs button').forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-selected',i===j)});document.querySelectorAll('#view img').forEach((im,j)=>im.classList.toggle('on',i===j));$('#cap').innerHTML=`<b>${TV[i][2]}</b><span>${TV[i][3]}</span>`};
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTab(+b.dataset.i);clearInterval(auto)}});setTab(0);
+let ti=0;const auto=reduce?0:setInterval(()=>{const r=$('#view').getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0){ti=(ti+1)%TV.length;setTab(ti)}},5000);
+/* sectors */
+const art={
+ naval:`<path d="M30 160h340l-30 28H62z" fill="#123848" stroke="#3a9ee6"/><path d="M90 160v-22h60l10-26h28l6 26h120l20 22" fill="none" stroke="#5fe0ff" stroke-width="2"/><path d="M0 196q50-10 100 0t100 0 100 0 100 0" stroke="#2fd08a" fill="none" class="dash"/><circle cx="176" cy="96" r="5" fill="#2fd08a"/><circle cx="290" cy="140" r="5" fill="#e9bf55"/>`,
+ aero:`<path d="M60 130l220-30 60 8-60 12-220 18z" fill="#123848" stroke="#5fe0ff"/><path d="M170 108l-40-48h22l60 44M170 132l-40 46h22l60-44" fill="none" stroke="#3a9ee6" stroke-width="2"/><path d="M20 200h360" stroke="#2fd08a" class="dash"/><circle cx="300" cy="110" r="5" fill="#2fd08a"/>`,
+ space:`<path d="M190 40l14 30v100h-28V70z" fill="#123848" stroke="#5fe0ff" stroke-width="2"/><path d="M150 180h100M160 180V90h-14v90M240 180V60h14v120" stroke="#3a9ee6" stroke-width="2" fill="none"/><path d="M300 180q20-80 60-110" stroke="#2fd08a" class="dash" fill="none"/><circle cx="330" cy="150" r="22" fill="none" stroke="#e9bf55"/><circle cx="190" cy="100" r="5" fill="#2fd08a"/>`,
+ data:`${[0,1,2].map(i=>`<rect x="${90+i*80}" y="70" width="60" height="110" rx="6" fill="#123848" stroke="#5fe0ff"/>${[0,1,2,3,4].map(j=>`<rect x="${100+i*80}" y="${84+j*18}" width="40" height="8" rx="2" fill="${j===2&&i===1?'#ff6b6b':'#2fd08a'}" opacity=".8"/>`).join('')}`).join('')}<path d="M120 50h160M200 50V20" stroke="#3a9ee6" class="dash"/>`,
+ infra:`<path d="M60 180l40-120 40 120M80 120h40M70 150h60" stroke="#5fe0ff" stroke-width="2" fill="none"/><path d="M220 180v-70h120v70" fill="#123848" stroke="#3a9ee6"/><path d="M240 110v-30h16v30M290 110V70h16v40" stroke="#3a9ee6" fill="none"/><path d="M100 60q80-40 160 30" stroke="#2fd08a" class="dash" fill="none"/><circle cx="300" cy="140" r="5" fill="#e9bf55"/>`,
+ yard:`<path d="M40 190h320" stroke="#3a9ee6"/><path d="M80 190V40h200v150M80 60h200" stroke="#5fe0ff" stroke-width="2" fill="none"/><path d="M180 60v40" stroke="#5fe0ff"/><rect x="164" y="100" width="32" height="20" fill="#e9bf55" opacity=".8"/><path d="M110 170h150l-15 18H125z" fill="#123848" stroke="#2fd08a"/>`};
+const SEC=[['naval','Naval fleets','Carriers, destroyers, frigates and unmanned craft, deployed or in a shipyard availability.',['Launch, recovery and weapons handling','Propulsion, power and hotel systems','Parts across ship, homeport and contracts'],'Readiness by mission, not just by system'],
+ ['aero','Aerospace and aviation','Squadrons, depots and flight lines that keep aircraft mission capable.',['Engine and airframe health trends','Log cleaning across maintenance records','Depot work packages and turnaround'],'Fewer surprises on the flight line'],
+ ['space','Space bases and launch ranges','Pads, propellant farms, tracking stations and ground support equipment.',['Cryogenic and pressure systems','Range and tracking station uptime','Launch-window readiness checks'],'Ground systems ready for the window'],
+ ['data','Military data and C6ISR','Command and control, communications, computers, cyber and sensors.',['Software versions and cyber patches','Intrusion events linked to systems','Approvals by ISSM and commander'],'Patched, verified and accountable'],
+ ['infra','Critical infrastructure','Power, water, ports, data centers and their industrial control systems.',['Condition monitoring for rotating equipment','Control-system anomalies and patches','Spares and contractor dispatch'],'Uptime without bespoke tooling'],
+ ['yard','Shipyards and industrial sites','Dry docks, cranes, robotic welding and the supply chain feeding them.',['Crane loads, dock levels and weld inspection','Material flow from warehouse to dock','Contract milestones and slips'],'Availabilities that finish on time']];
+$('#rail').innerHTML=SEC.map(s=>`<article class="card glass rv"><div class="art"><svg viewBox="0 0 400 230" aria-hidden="true">${art[s[0]]}</svg></div><div class="body"><h3>${s[1]}</h3><p>${s[2]}</p><ul>${s[3].map(x=>`<li>${x}</li>`).join('')}</ul><div class="k">${s[4]}</div></div></article>`).join('');
+$('#rail').querySelectorAll('.rv').forEach(el=>io.observe(el));
+const rail=$('#rail');const go=d=>rail.scrollBy({left:d*Math.min(420,rail.clientWidth*.85),behavior:reduce?'auto':'smooth'});
+$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});rail.tabIndex=0;
+/* simulated sparkline */
+const sp=$('#spark');let pts=Array.from({length:60},(_,i)=>52+i*.45+Math.sin(i*.7)*2.5);
+const draw=()=>{const y=v=>120-(v-40)/50*120;sp.innerHTML=`<line x1="0" x2="600" y1="${y(85)}" y2="${y(85)}" stroke="#ff6b6b" stroke-dasharray="6 6" opacity=".7"/><line x1="0" x2="600" y1="${y(78)}" y2="${y(78)}" stroke="#e9bf55" stroke-dasharray="6 6" opacity=".7"/><polyline fill="none" stroke="#2fd08a" stroke-width="2.5" points="${pts.map((v,i)=>`${i*10},${y(v)}`).join(' ')}"/><circle cx="590" cy="${y(pts[59])}" r="5" fill="#2fd08a"/><text x="8" y="${y(78)-6}" fill="#e9bf55" font-size="13">warning</text>`};
+draw();if(!reduce)setInterval(()=>{let n=pts[59]+.42+(Math.random()-.5)*2.2;if(n>80)n=58;pts=[...pts.slice(1),n];draw()},900);
+/* counters */
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;cio.unobserve(e.target);const el=e.target,to=+el.dataset.n;if(reduce)return;const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/1400);el.textContent=Math.round(to*(1-Math.pow(1-k,3))).toLocaleString();if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}),{threshold:.6});
+document.querySelectorAll('[data-n]').forEach(el=>cio.observe(el));
+
+/* the journey: scroll position drives the camera; stills stand in when 3D is unavailable or motion is reduced */
+{
+ const trip=$('#top'),stage=$('#tstage'),stops=[...trip.querySelectorAll('.stop')],txt=stops.map(s=>s.querySelector('.txt')),links=[...document.querySelectorAll('#gauge ol a')],cover=$('#tcover'),depth=$('#tdepth'),N=stops.length;
+ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+ let mid=[],end=0,J=null,cur=0,shown=-1,stills=null;
+ const measure=()=>{const top=trip.offsetTop,vh=innerHeight;mid=stops.map((s,i)=>i?top+s.offsetTop+(s.offsetHeight-vh)/2:top);end=top+trip.offsetHeight-vh*.4};
+ const place=()=>{const y=scrollY;if(y>=mid[N-1])return N-1+.7*clamp((y-mid[N-1])/(end-mid[N-1]),0,1);let i=0;while(i<N-2&&y>=mid[i+1])i++;const f=clamp((y-mid[i])/(mid[i+1]-mid[i]),0,1);return i+.3*f+.7*f*f*(3-2*f)};
+ const paint=u=>{const at=Math.min(N-1,Math.round(u));
+  txt.forEach((t,i)=>{const d=u-i,o=1-smooth(.2,.36,Math.abs(d));t.style.opacity=o;t.style.visibility=o?'':'hidden';if(!reduce)t.style.transform=`translateY(${-d*90}px)`});
+  if(at!==shown){shown=at;links.forEach((a,i)=>i===at?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current'));if(stills)stills.forEach((im,i)=>{if(Math.abs(i-at)<2&&!im.src)im.src=im.dataset.src;im.classList.toggle('on',i===at)})}};
+ const go=i=>scrollTo({top:Math.round(mid[i]),behavior:reduce?'auto':'smooth'});
+ links.forEach((a,i)=>a.addEventListener('click',e=>{e.preventDefault();go(i)}));
+ $('#gauge').hidden=false;measure();new ResizeObserver(measure).observe(trip);addEventListener('resize',measure);
+ const useStills=()=>{if(stills)return;J=null;trip.classList.remove('live');cover.style.opacity=0;depth.textContent='';$('#tmarks').innerHTML='';const first=stage.querySelector('img');stills=[first,...Array.from({length:N-1},(_,i)=>{const im=new Image();im.alt='';im.dataset.src=`journey/${i+1}.webp`;first.after(im);return im})];shown=-1;const f=()=>paint(place());addEventListener('scroll',f,{passive:true});f()};
+ const start=async()=>{
+  const small=innerWidth<800||navigator.deviceMemory<=4,cv=$('#tcanvas');let j;
+  try{j=Journey.create({canvas:cv,small,onLost:useStills})}catch(e){useStills();return}
+  let dpr=Math.min(devicePixelRatio,small?1.5:2);const size=()=>j.resize(stage.clientWidth,stage.clientHeight,dpr);size();new ResizeObserver(size).observe(stage);
+  // visit every stop once behind the still, so shaders compile now and not mid-flight
+  for(let i=0;i<N;i++){j.seek(i);j.render(0);await new Promise(r=>setTimeout(r,16))}
+  if(stills)return;J=j;cur=place();
+  const M=[['Catapults','52%','#e9bf55',[112,21,2],1],['Arresting gear','57%','#e9bf55',[-122,21,-12],1],['Weapons elevators','38%','#ff8b7a',[4,21,-22],1],['Radar and combat systems','86%','#2fd08a',[-43,45,31],1],
+   ...['Technical manual, chapter 6','Cable wear card A-112','Fleet report on cable fatigue','A sailor\'s tip: the gauge reads 3% high in rain'].map((t,i)=>[t,'','#6df0bd',j.sources()[i],5])];
+  $('#tmarks').innerHTML=M.map(m=>`<div class="hc" style="--c:${m[2]}"><span><b>${m[0]}</b> ${m[1]}</span><i></i></div>`).join('');const el=[...$('#tmarks').children];
+  let mx=0,my=0,tx=0,ty=0,last=performance.now(),t=0,vis=true,slow=0,n=0;
+  if(matchMedia('(hover:hover)').matches)addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1},{passive:true});
+  new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(stage);
+  const frame=now=>{if(!J)return;requestAnimationFrame(frame);const gap=now-last;last=now;if(!vis||document.hidden)return;const dt=Math.min(.05,gap/1000);t+=dt;
+   cur+=(place()-cur)*(1-Math.exp(-dt*5.5));mx+=(tx-mx)*(1-Math.exp(-dt*3));my+=(ty-my)*(1-Math.exp(-dt*3));
+   j.seek(cur);j.render(t,mx,my);paint(cur);cover.style.opacity=j.cover;
+   const h=Math.round(j.height);depth.textContent=h>=0?`${h} m above water`:`${-h} m below water`;
+   const W=stage.clientWidth;M.forEach((m,i)=>{const p=j.project(m[3]),o=p.on&&Math.abs(cur-m[4])<.22&&p.x>W*.36&&p.x<W-150;el[i].style.opacity=o?1:0;if(o)el[i].style.transform=`translate(${p.x}px,${p.y}px) translate(-50%,-100%)`});
+   // drop resolution, never frames: after a second of slow frames, render fewer pixels
+   if(gap<250){slow+=gap;if(++n===50){if(slow/n>27&&dpr>.8){dpr=Math.max(.8,dpr*.8);size()}n=slow=0}}};
+  requestAnimationFrame(frame);trip.classList.add('live')};
+ paint(place());
+ if(reduce||navigator.connection?.saveData)useStills();else addEventListener('load',()=>window.THREE&&window.Journey?start():useStills());
+}
+
+/* active nav */
+const nl=[...document.querySelectorAll('nav.links a')];const nio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)nl.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
+['platform','twin','sectors','security','case'].forEach(id=>nio.observe(document.getElementById(id)));
+}
+</script>
+</body>
+</html>
