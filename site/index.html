@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cthulhu Locker</title>
-<meta name="claude:search" content="Marketing website for Cthulhu Locker, an AI maintenance and decision platform for complex systems such as naval ships, aerospace fleets, space launch bases, military data networks and critical infrastructure. Visitors scroll through a cinematic dark page with glass panels, a sticky header and collapsible menu, a digital twin showcase with switchable views, a five-step data pipeline, sector cards and a carrier case study. Similar to a defense-tech or aerospace startup landing page.">
+<meta name="claude:search" content="Marketing website for Cthulhu Locker, a prototype maintenance and decision platform for complex systems such as naval ships, aerospace fleets and critical infrastructure. The prototype uses sample data and scripted rules; an on-device language model is planned. Scrolling flies a 3D camera from the horizon over an aircraft carrier, down through its hangar and machinery, under the hull to a giant octopus in the deep, and back up beside an unmanned vessel. Below are a data pipeline, digital twin showcase, sector cards and a case study.">
+<script src="journey/journey.js?v=1" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800;125,800&family=Cinzel:wght@700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -46,7 +47,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 .mbtn i,.mbtn i::before,.mbtn i::after{display:block;width:18px;height:2px;background:var(--ink);border-radius:2px;position:relative;transition:transform .3s}
 .mbtn i::before,.mbtn i::after{content:"";position:absolute;left:0}.mbtn i::before{top:-6px}.mbtn i::after{top:6px}
 .open .mbtn i{background:transparent}.open .mbtn i::before{transform:translateY(6px) rotate(45deg)}.open .mbtn i::after{transform:translateY(-6px) rotate(-45deg)}
-@media(max-width:980px){nav.links{display:none}header .hcta{display:none}.mbtn{margin-left:auto}}
+@media(max-width:1200px){nav.links{display:none}header .hcta{display:none}.mbtn{margin-left:auto}}
 .menu{position:fixed;inset:0;z-index:45;display:grid;align-content:start;padding:110px 0 40px;background:rgba(2,7,10,.72);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;overflow-y:auto}
 .open .menu{opacity:1;visibility:visible}
 .menu .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px}
@@ -84,38 +85,99 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 </div>
 
 <style>
-.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;padding:120px 0 80px}
-.hero .bg{position:absolute;inset:0;background:radial-gradient(1100px 620px at 68% 42%,rgba(31,110,130,.42),transparent 65%),radial-gradient(800px 500px at 85% 90%,rgba(47,208,138,.12),transparent 60%),linear-gradient(180deg,#02070a,#041219 60%,#02070a)}
-.hero .bg canvas{position:absolute;inset:0;width:100%;height:100%}
-.hero .bg.fb{background:#06141a url(img/twin_overview.webp) center/cover}
-.hc{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none;transition:opacity .4s}
-.hc span{padding:6px 12px;border-radius:999px;font-size:13px;white-space:nowrap;background:rgba(4,16,20,.62);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);backdrop-filter:blur(8px)}
-.hc b{color:var(--c)}
-.hc i{width:1px;height:26px;background:linear-gradient(var(--c),transparent)}
-@media(max-width:800px){.hc{display:none}}
-.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(2,7,10,.78) 0%,rgba(2,7,10,.25) 45%,transparent 70%),linear-gradient(180deg,transparent 70%,var(--abyss) 100%)}
-.hero .wrap{position:relative;z-index:2}
-.hero h1{font-size:clamp(46px,7.4vw,112px);max-width:12ch}
-.hero h1 em{font-style:normal;color:var(--kelp)}
-.hero p{max-width:640px;font-size:clamp(17px,1.6vw,20px);color:#d5e3e1;margin:24px 0 30px}
-.hero .row{display:flex;gap:12px;flex-wrap:wrap}
-.chipbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:40px}
-.chipbar span{padding:8px 14px;border-radius:999px;font-size:14px;color:#d5e3e1}
-.cue{position:absolute;right:max(16px,calc((100% - 1240px)/2));bottom:80px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
-.cue i{width:1px;height:60px;background:linear-gradient(var(--kelp),transparent);animation:cue 2s infinite}
-@keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
-@media(max-width:700px){.cue{display:none}}
+.trip{position:relative;background:var(--abyss)}
+.track{position:absolute;inset:0}.tstage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#02070a}
+.tstage canvas,.tstage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .8s}
+.tstage>img{opacity:0}.tstage>img.on{opacity:1}
+.tstage canvas{opacity:0}.trip.live .tstage canvas{opacity:1}
+.tstage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(2,7,10,.8) 0%,rgba(2,7,10,.52) 30%,transparent 58%),linear-gradient(180deg,rgba(2,7,10,.5),transparent 18%)}
+.tcover{position:absolute;inset:0;background:#02070a;opacity:0;pointer-events:none}
+.trip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:45vh;background:linear-gradient(transparent,var(--abyss));pointer-events:none;z-index:1}
+.stop{position:relative;height:200vh;pointer-events:none}
+#stop-0{height:150vh}
+.stop>div{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;padding:96px 0 40px;z-index:2}
+.stop .txt{max-width:500px;pointer-events:auto;text-shadow:0 1px 18px rgba(2,7,10,.7)}
+.stop h2{font-size:clamp(34px,4.1vw,60px);text-wrap:balance}
+.stop p{color:#d5e3e1;font-size:clamp(17px,1.35vw,19px);margin:20px 0 0}
+.stop p.note{font-size:15px;margin-top:12px;color:var(--mute)}.stop .note a{color:var(--kelp);text-decoration:underline;text-underline-offset:3px}
+.stop .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.stop h1{font-size:clamp(46px,7vw,108px);max-width:9ch}
+.stop h1 em{font-style:normal;color:var(--kelp)}
+#stop-0 .txt{max-width:620px}.stop .btn{text-shadow:none}
+.wear{margin-top:24px;padding:18px 20px;text-shadow:none;background:rgba(4,16,20,.72)}
+.wear dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 20px;margin:12px 0 0}
+.wear dt{grid-row:1;color:var(--mute);font-size:14px}.wear dd{margin:0;font-weight:600;font-size:16px;white-space:nowrap}
+.wear svg{display:block;width:100%;height:auto}
+.wear small{display:block;color:var(--mute);font-size:13px;margin-top:10px}
+.hc{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transition:opacity .4s;z-index:1}
+.hc span{padding:6px 12px;border-radius:999px;font-size:14px;white-space:nowrap;background:rgba(4,16,20,.78);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.hc b{color:var(--c);font-weight:600}
+.hc i{width:1px;height:30px;background:linear-gradient(var(--c),transparent)}
+.gauge{position:absolute;right:max(16px,calc((100% - 1240px)/2));top:50%;transform:translateY(-50%);z-index:3;display:grid;justify-items:end;gap:14px;font-size:14px;text-align:right}
+.gauge ol{list-style:none;margin:0;padding:0;border-right:1px solid rgba(255,255,255,.28)}
+.gauge a{display:block;padding:7px 16px 7px 12px;color:#b9cacb;text-decoration:none;position:relative;text-shadow:0 1px 10px #02070a}
+.gauge ol a::after{content:"";position:absolute;right:-1px;top:50%;width:9px;height:1px;background:rgba(255,255,255,.45)}
+.gauge ol a:not([aria-current]) span{opacity:0;transition:opacity .2s}.gauge ol:hover a span,.gauge ol:focus-within a span{opacity:1!important}
+.gauge a:hover{color:var(--ink)}
+.gauge a[aria-current]{color:var(--ink);font-weight:600}.gauge a[aria-current]::after{width:14px;height:3px;margin-top:-1px;background:var(--kelp)}
+.gauge output{font-family:var(--hd);font-stretch:112%;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink);text-shadow:0 1px 10px #02070a}
+.skip{color:#b9cacb;text-underline-offset:4px;padding:8px 0}.skip:hover{color:var(--ink)}
+@media(max-width:900px){
+ .tstage::after{background:linear-gradient(0deg,rgba(2,7,10,.94) 0%,rgba(2,7,10,.8) 34%,transparent 66%),linear-gradient(180deg,rgba(2,7,10,.6),transparent 16%)}
+ .stop>div{align-items:flex-end;padding-bottom:max(36px,env(safe-area-inset-bottom))}
+ .stop .txt,#stop-0 .txt{max-width:none}
+ .stop h1{max-width:none;font-size:clamp(40px,11.4vw,84px)}.stop p{margin-top:14px}.hc{display:none}
+ .gauge{top:84px;transform:none;grid-auto-flow:column;align-items:center;left:16px;right:16px;justify-content:space-between}.gauge ol{display:none}
+}
+@media(max-height:640px){.wear svg{display:none}.wear dl{margin-top:0}.stop h1{font-size:clamp(36px,9vh,60px);max-width:none}}
 </style>
-<section class="hero" id="top">
- <div class="bg" id="herobg" role="img" aria-label="Holographic digital twin of an aircraft carrier with live system callouts"><div id="hcs"></div></div>
- <div class="wrap">
-  <h1 class="rv">Every complex system, <em>ready</em>.</h1>
-  <p class="rv">Cthulhu Locker is the AI maintenance and decision layer for ships, bases, spacecraft and critical infrastructure. It cleans the data, labels it, retrieves the right knowledge, recommends the action, and keeps a person accountable.</p>
-  <div class="row rv"><a class="btn pri" href="#platform">Explore the platform</a><a class="btn" href="#twin">Tour the digital twin</a></div>
-  <div class="chipbar rv" style="position:relative;z-index:2"><span class="glass">Works disconnected</span><span class="glass">Digital twin with live data</span><span class="glass">Human approval by risk</span><span class="glass">Cyber patching built in</span></div>
- </div>
- <div class="cue" aria-hidden="true"><i></i>Scroll</div>
+<section class="trip" id="top" aria-label="A journey through the ship">
+ <div class="track"><div class="tstage" id="tstage">
+  <img class="on" src="journey/0.webp" alt="An aircraft carrier under way at dusk with an unmanned vessel alongside" fetchpriority="high">
+  <canvas id="tcanvas" aria-hidden="true"></canvas>
+  <div class="tcover" id="tcover"></div>
+  <div id="tmarks" aria-hidden="true"></div>
+  <nav class="gauge" id="gauge" aria-label="Stops on the journey" hidden>
+   <output id="tdepth" aria-live="off"></output>
+   <ol><li><a href="#stop-0"><span>Horizon</span></a></li><li><a href="#stop-1"><span>Flight deck</span></a></li><li><a href="#stop-2"><span>Hangar</span></a></li><li><a href="#stop-3"><span>Arresting gear</span></a></li><li><a href="#stop-4"><span>Under the hull</span></a></li><li><a href="#stop-5"><span>The deep</span></a></li><li><a href="#stop-6"><span>Surface</span></a></li></ol>
+   <a class="skip" href="#platform">Skip the tour</a>
+  </nav>
+ </div></div>
+ <div class="stop" id="stop-0"><div><div class="wrap"><div class="txt">
+  <h1>Every complex system, <em>ready</em>.</h1>
+  <p>Cthulhu Locker is a maintenance and decision layer in development for ships, bases, spacecraft and critical infrastructure. Scroll to come aboard and follow one fault from the horizon to the part that caused it.</p>
+  <p class="note">The working prototype runs on sample data and scripted rules. <a href="#status">See what works today</a></p>
+  <div class="row"><a class="btn pri" href="#platform">Explore the platform</a><a class="btn" href="app/">Open the prototype</a></div>
+ </div></div></div></div>
+ <div class="stop" id="stop-1"><div><div class="wrap"><div class="txt">
+  <h2>The ship is always reporting.</h2>
+  <p>Catapults, elevators and the plant give off readings around the clock. In the prototype, simulated sensors feed a health score for every system and mark the ones that need a person.</p>
+ </div></div></div></div>
+ <div class="stop" id="stop-2"><div><div class="wrap"><div class="txt">
+  <h2>The records need work before the ship does.</h2>
+  <p>Typos, impossible dates, missing hull numbers. The prototype shows a proposed correction beside each sample entry, and a reviewer accepts, edits or rejects it. Reading photographed pages is planned.</p>
+ </div></div></div></div>
+ <div class="stop" id="stop-3"><div><div class="wrap"><div class="txt">
+  <h2>One cable, 32 hours from its limit.</h2>
+  <p>Wear on the engine 2 purchase cable is climbing. From simulated readings, the prototype projects the trend, shows where the part is and lays out a plan. A person approves it before work starts.</p>
+  <div class="wear glass"><svg viewBox="0 0 420 112" role="img" aria-label="Cable wear rising to 73.3 percent, with a projection that crosses the 75 percent warning limit in about 32 hours"><path d="M0 30H420" stroke="#e9bf55" stroke-dasharray="5 6"/><text x="0" y="21" fill="#e9bf55" font-size="13">Warning at 75%</text><path d="M0 102L22 99 44 100 66 92 88 94 110 86 132 87 154 78 176 80 198 71 220 72 242 62 264 60 286 51" fill="none" stroke="#2fd08a" stroke-width="2.5" stroke-linejoin="round"/><path d="M286 51L372 30 412 20" fill="none" stroke="#ff7a62" stroke-width="2.5" stroke-dasharray="4 5"/><circle cx="286" cy="51" r="5" fill="#2fd08a"/><circle cx="372" cy="30" r="5" fill="#ff7a62"/></svg>
+   <dl><dt>Wear now</dt><dd>73.3%</dd><dt>Part</dt><dd>On board</dd><dt>Job</dt><dd>4 h, crew of 4</dd></dl><small>Sample data from the prototype</small></div>
+ </div></div></div></div>
+ <div class="stop" id="stop-4"><div><div class="wrap"><div class="txt">
+  <h2>No signal down here. That is what we are designing for.</h2>
+  <p>The plan is to run the model, the manuals and the twin on the ship's own hardware, so a lost link does not stop the work. Today the prototype simulates the lost link and the sync, and its answers are scripted.</p>
+ </div></div></div></div>
+ <div class="stop" id="stop-5"><div><div class="wrap"><div class="txt">
+  <h2>What the fleet knows should not leave with the sailor.</h2>
+  <p>Manuals, past repairs, and tips from sailors who have since moved on. Locker is designed to find the few that matter to this part and show where each one came from. The prototype does this with a small set of sample sources.</p>
+ </div></div></div></div>
+ <div class="stop" id="stop-6"><div><div class="wrap"><div class="txt">
+  <h2>Back on the surface, every hull should learn.</h2>
+  <p>When the link returns, the goal is for one repair to reach the whole fleet: carriers, destroyers and unmanned craft that have nobody aboard to ask. Fleet sync is simulated today.</p>
+  <div class="row"><a class="btn pri" href="app/">Open the prototype</a><a class="btn" href="#platform">See how it works</a></div>
+ </div></div></div></div>
 </section>
+
 
 <style>
 .say{padding:clamp(80px,12vw,180px) 0}
@@ -128,7 +190,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 <section class="say" id="platform">
  <div class="wrap">
   <h2 id="sayh">Maintenance data is messy. Readiness depends on <span class="k">turning it into action</span> before the system goes down.</h2>
-  <p class="rv">Logbooks carry typos and wrong dates, manuals run to thousands of pages, sensors drift, and the expert who knew the fix rotated out last month. Locker turns all of it into one plan a maintainer can trust and a commander can sign.</p>
+  <p class="rv">Logbooks carry typos and wrong dates, manuals run to thousands of pages, sensors drift, and the expert who knew the fix rotated out last month. Locker is being built to turn all of it into one plan a maintainer can trust and a commander can sign.</p>
  </div>
 </section>
 
@@ -152,16 +214,16 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 <section class="pipe" aria-label="How Locker works">
  <div class="wrap">
   <div class="steps" id="steps">
-   <div class="step" data-img="0"><div class="n">01 · Clean</div><h3>Fix the record before you trust it.</h3><p>Agents correct typos, impossible dates, missing fields and near-duplicates across logbooks, exports and photographed pages.</p><ul><li>Each proposed fix carries a confidence score</li><li>Reviewers accept, edit or reject in one click</li></ul></div>
-   <div class="step" data-img="1"><div class="n">02 · Label</div><h3>Every entry tagged and searchable.</h3><p>Records are labelled by system, component, failure mode and action, and corrections feed back into the knowledge base.</p><ul><li>Common labels across platforms</li><li>Reviewer edits become structured feedback</li></ul></div>
-   <div class="step" data-img="2"><div class="n">03 · Retrieve</div><h3>The right page, for this hull, right now.</h3><p>The associate pulls manual sections, maintenance cards, history, live telemetry and fleet tips for the exact variant, and adapts to the maintainer's skill level.</p><ul><li>Runs on the edge node with no link</li><li>Every answer cites its sources</li></ul></div>
+   <div class="step" data-img="0"><div class="n">01 · Clean</div><h3>Fix the record before you trust it.</h3><p>Typos, impossible dates, missing fields and near-duplicates each get a proposed fix. The prototype works on sample log entries; reading uploaded files and photographed pages is planned.</p><ul><li>Each proposed fix carries a confidence score</li><li>Reviewers accept, edit or reject in one click</li></ul></div>
+   <div class="step" data-img="1"><div class="n">02 · Label</div><h3>Every entry tagged and searchable.</h3><p>Records are labelled by system, component, failure mode and action, and each correction is kept with the entry so it can guide later labels.</p><ul><li>Common labels across platforms</li><li>Reviewer edits saved as structured feedback</li></ul></div>
+   <div class="step" data-img="2"><div class="n">03 · Retrieve</div><h3>The right page, for this hull, right now.</h3><p>The associate brings together manual references, maintenance cards, history, sensor readings and fleet tips, and adapts to the maintainer's skill level. Today it follows scripted rules over sample data.</p><ul><li>Lists the sample sources behind each recommended repair</li><li>Planned: a language model on the edge node that works with no link</li></ul></div>
    <div class="step" data-img="3"><div class="n">04 · Recommend</div><h3>From alarm to a signed plan.</h3><p>Predictive, condition-based and preventive recommendations open into a plan: checklist, parts location, start-by date, maintenance level and the contract route if parts are missing.</p><ul><li>Ship stores, homeport transfer or contract action</li><li>Impact traced to system, subsystem and mission</li></ul></div>
-   <div class="step" data-img="4"><div class="n">05 · Accountable human</div><h3>Autonomy where it has earned it.</h3><p>Each action type has its own autonomy level. Contracts and software patches always need named approvals, and calibration shows how often the agent is right.</p><ul><li>From human-only to autonomous, by risk</li><li>Every agent action logged and reversible</li></ul></div>
+   <div class="step" data-img="4"><div class="n">05 · Accountable human</div><h3>Autonomy where it has earned it.</h3><p>Each action type has its own autonomy level. Contracts and software patches always need named approvals, and sample calibration figures show how often a recommendation proves right.</p><ul><li>From human-only to autonomous, by risk</li><li>A named person behind every approval</li></ul></div>
   </div>
   <div class="stage"><div class="screen" id="screen">
    <img class="on" src="img/logs.webp" alt="Log cleaning queue with proposed records and confidence scores">
-   <img src="img/sensors.webp" alt="Condition monitoring with live sensor charts and agent recommendations" loading="lazy">
-   <img src="img/associate.webp" alt="Associate chat giving a sourced repair recommendation" loading="lazy">
+   <img src="img/sensors.webp" alt="Condition monitoring with simulated sensor charts and recommendations" loading="lazy">
+   <img src="img/associate.webp?v=2" alt="Associate chat giving a sourced repair recommendation" loading="lazy">
    <img src="img/rec.webp" alt="Recommendation with evidence, parts and prescriptive plan" loading="lazy">
    <img src="img/cyber.webp" alt="Cyber patching and approvals table" loading="lazy">
    <span class="tag glass" id="stag">Clean</span>
@@ -191,7 +253,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 </style>
 <section class="twin" id="twin">
  <div class="wrap">
-  <div class="sec-h rv"><h2>Walk the ship before you board it.</h2><p>A real-time digital twin shows every key system in place, deck by deck. Select a system to see its health, live sensors, open work, contracts and records.</p></div>
+  <div class="sec-h rv"><h2>Walk the ship before you board it.</h2><p>A 3D digital twin shows key systems in place, deck by deck. Select a system to see its health, simulated sensors, open work, contracts and records.</p></div>
   <div class="tabs glass rv" id="tabs" role="tablist"></div>
   <div class="view rv" id="view"></div>
   <div class="decks rv">
@@ -223,7 +285,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 @keyframes dash{to{stroke-dashoffset:-140}}
 </style>
 <section class="sectors" id="sectors">
- <div class="wrap sec-h rv"><h2>One platform. Any complex system.</h2><div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><p>Solve the common problems once and reuse the solution across fleets, bases and industries, without bespoke software for every platform.</p><div class="rnav"><button class="glass" id="prev" aria-label="Previous sector">←</button><button class="glass" id="next" aria-label="Next sector">→</button></div></div></div>
+ <div class="wrap sec-h rv"><h2>One platform. Any complex system.</h2><div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><p>The aim is to solve the common problems once and reuse the solution across fleets, bases and industries. The prototype covers naval ships; the other sectors show where the same approach could go.</p><div class="rnav"><button class="glass" id="prev" aria-label="Previous sector">←</button><button class="glass" id="next" aria-label="Next sector">→</button></div></div></div>
  <div class="rail" id="rail"></div>
 </section>
 
@@ -244,13 +306,13 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 </style>
 <section class="caps" id="security">
  <div class="wrap">
-  <div class="sec-h rv"><h2>Built for the edge, the yard and the watch floor.</h2><p>Everything a maintainer, supply officer, contracting officer and cyber watch needs, in one place.</p></div>
+  <div class="sec-h rv"><h2>Designed for the edge, the yard and the watch floor.</h2><p>What a maintainer, supply officer, contracting officer and cyber watch need, in one place. The prototype walks through each workflow with sample data.</p></div>
   <div class="cgrid">
-   <div class="cbox glass c7 rv"><h3>Condition monitoring that explains itself</h3><p>IoT telemetry from every ship in theater. Predictive, condition-based and preventive recommendations show the trend, the limit, the deferral risk and the parts.</p><svg class="spark" id="spark" viewBox="0 0 600 120" preserveAspectRatio="none" aria-label="Live sensor trend approaching a warning limit"></svg></div>
+   <div class="cbox glass c7 rv"><h3>Condition monitoring that explains itself</h3><p>Simulated telemetry from four sample ships. Predictive, condition-based and preventive recommendations show the trend, the limit, the deferral risk and the parts.</p><svg class="spark" id="spark" viewBox="0 0 600 120" preserveAspectRatio="none" aria-label="Simulated sensor trend approaching a warning limit"></svg></div>
    <div class="cbox glass c5 rv"><h3>Human at the apex</h3><p>Autonomy is set per action type and capped where the stakes are high.</p><div class="lvls"><div>Report faulty sensors<i>Autonomous</i></div><div>Clean and label logs<i class="a">Supervised</i></div><div>Requisitions and transfers<i class="a">Advisory</i></div><div>Contract actions<i class="h">Human only</i></div><div>Software and cyber patches<i class="h">Human only</i></div></div></div>
-   <div class="cbox glass c4 rv"><h3>Cyber and software</h3><p>Stage, approve, apply, verify and roll back patches across C6ISR systems. Downloads queue while disconnected; applying needs ISSM and commanding officer approval.</p><img src="img/cyber.webp" alt="Cyber patching table" loading="lazy"></div>
+   <div class="cbox glass c4 rv"><h3>Cyber and software</h3><p>Stage, approve, apply, verify and roll back patches across C6ISR systems. Applying needs ISSM and commanding officer approval. The patches and systems are simulated.</p><img src="img/cyber.webp" alt="Cyber patching table" loading="lazy"></div>
    <div class="cbox glass c4 rv"><h3>Request to award to impact</h3><p>A maintenance request flows from the associate to requirement, RFP, bids, award and performance monitoring, then back to system and mission readiness.</p><img src="img/contracts.webp" alt="Government and contractor swimlane" loading="lazy"></div>
-   <div class="cbox glass c4 rv"><h3>Guided procedures</h3><p>Step-by-step repairs with warnings, tools, parts and fleet tips, tailored for apprentice, journeyman or master, and a printable hard copy.</p><img src="img/procedure.webp" alt="Guided procedure with steps and tips" loading="lazy"></div>
+   <div class="cbox glass c4 rv"><h3>Guided procedures</h3><p>Step-by-step repairs with warnings, tools, parts and fleet tips, tailored for apprentice, journeyman or master, and text you can copy out and print. The steps are illustrative.</p><img src="img/procedure.webp" alt="Guided procedure with steps and tips" loading="lazy"></div>
   </div>
  </div>
 </section>
@@ -272,8 +334,8 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
   <div class="wpts">
    <div class="glass rv"><b>Named accountability</b><span>Owners follow the work center, the routing step or the contracting role.</span></div>
    <div class="glass rv"><b>Supervisor sign-off</b><span>Only supervisors can record a completion, and the record says who signed.</span></div>
-   <div class="glass rv"><b>Shared and live</b><span>Owners, status and training sync across the crew as they change.</span></div>
-   <div class="glass rv"><b>Audit trail</b><span>Every change is logged with who made it and when.</span></div>
+   <div class="glass rv"><b>Shared and live</b><span>For signed-in users, task owners, status and training update across the crew as they change.</span></div>
+   <div class="glass rv"><b>Audit trail</b><span>Changes to shared tasks, work requests and training are logged with who made them and when.</span></div>
   </div>
  </div>
 </section>
@@ -291,14 +353,14 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 </style>
 <section class="stack" id="stack">
  <div class="wrap">
-  <div class="sec-h rv"><h2>Plugs into the Navy maintenance stack.</h2><p>Locker reads and writes through the systems of record instead of replacing them, over MCP, REST/OData or batch exchange, with every write approved by a named person.</p></div>
+  <div class="sec-h rv"><h2>Designed to plug into the Navy maintenance stack.</h2><p>Locker is meant to read and write through the systems of record instead of replacing them, over MCP, REST/OData or batch exchange, with every write approved by a named person. No Navy system is connected today.</p></div>
   <div class="tiers">
    <div class="glass rv"><h3>Ship level</h3><span>Ships' 3-M</span><span>OMMS-NG / SNAP</span><span>CSMP</span><span>SKED</span><span>VSB</span><span>OARS</span></div>
    <div class="glass rv"><h3>Planning and execution</h3><span>RMAIS</span><span>NMD</span><span>NMMES</span><span>SMIP</span></div>
    <div class="glass rv"><h3>Alterations and modernization</h3><span>NDE</span><span>NDE-NM</span><span>AMPS</span><span>ILS Cert</span><span>CDMD-OA</span><span>TAMS</span></div>
    <div class="glass rv"><h3>Readiness and cost</h3><span>MFOM → DRRS-N</span><span>CASREP</span><span>PMSMIS</span><span>Master Job Catalog</span><span>VAMOSC</span></div>
   </div>
-  <div class="via rv"><b class="glass">Live MCP server for agents</b><b class="glass">REST API</b><b class="glass">Postgres with row-level security</b><b class="glass">Every change audited</b><b class="glass">Batch upline when disconnected</b></div>
+  <div class="via rv"><b class="glass">Live MCP server for agents</b><b class="glass">REST API</b><b class="glass">Postgres with row-level security</b><b class="glass">Audit log on shared records</b><b class="glass">Planned: batch upline when disconnected</b></div>
   <p class="src" style="margin-top:12px">The prototype API runs at <span style="font-family:ui-monospace,monospace">api-production-c060a1dc.up.railway.app</span> (REST under /api/v1, MCP at /mcp) and acts only as the signed-in user. Production targets CAC/PKI identity and accredited hosting.</p>
   <p class="src" style="margin-top:16px">Connections to Navy systems are simulated in the prototype. System names and roles change over time; confirm against NAVSEA and TYCOM guidance.</p>
  </div>
@@ -339,20 +401,16 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 .egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
 .egrid div{padding:26px;border-radius:24px}
 .egrid b{display:block;font-family:var(--hd);font-stretch:112%;font-size:26px;margin-bottom:8px}
-.egrid p{margin:0;color:var(--mute);font-size:15.5px}
-.links3{display:flex;align-items:center;gap:0;margin:28px 0 0}
-.links3 span{flex:1;height:2px;background:linear-gradient(90deg,var(--kelp),var(--sea));opacity:.5}
-.links3 i{font-style:normal;padding:8px 16px;border-radius:999px;font-size:14px;white-space:nowrap}
-@media(max-width:700px){.links3{flex-wrap:wrap;gap:8px}.links3 span{display:none}}
-</style>
-<section class="edge">
+.egrid ul{margin:0;padding-left:18px;color:var(--mute);font-size:15.5px}
+.egrid li+li{margin-top:6px}
+@media(max-width:700px){</style>
+<section class="edge" id="status">
  <div class="wrap">
-  <div class="sec-h rv"><h2>Connected, degraded or dark. It still works.</h2><p>The model, the knowledge base and the twin run on the ship's edge node. Work captured offline syncs when a link returns.</p></div>
-  <div class="links3 rv"><i class="glass">Connected · full sync</i><span></span><i class="glass">Low bandwidth · compressed deltas</i><span></span><i class="glass">Disconnected · store and forward</i></div>
-  <div class="egrid" style="margin-top:28px">
-   <div class="glass rv"><b>On-device model</b><p>Answers with sources on rugged tablets and shipboard servers, with no reachback needed.</p></div>
-   <div class="glass rv"><b>Fleet learning</b><p>Debriefs and verified tips flow back to the enterprise and out to sister ships.</p></div>
-   <div class="glass rv"><b>Release fast</b><p>Two-week updates to the associate and knowledge packs over the same sync channel.</p></div>
+  <div class="sec-h rv"><h2>Designed to work connected, degraded or dark.</h2><p>Ships lose their link, so Locker is planned to run on the ship's edge node and sync when the link returns. Here is how much of that exists now.</p></div>
+  <div class="egrid">
+   <div class="glass rv"><b>Works today</b><ul><li>3D twin with a compartment for each ticket</li><li>Action queue, training checks and guided procedures</li><li>Task owners, status and training shared between signed-in users</li><li>REST API and MCP server over the sample database</li></ul></div>
+   <div class="glass rv"><b>Simulated today</b><ul><li>The associate's answers, which follow scripted rules</li><li>Document reading and indexing</li><li>Sensor telemetry and software patching</li><li>Lost links, offline queue and fleet sync</li><li>Connections to Navy systems</li></ul></div>
+   <div class="glass rv"><b>Planned</b><ul><li>A language model on the ship's own hardware, with answers that cite their sources</li><li>Reading real manuals, logs and photographed pages</li><li>Store and forward sync over weak or broken links</li><li>Verified fleet tips shared with sister ships and unmanned craft</li></ul></div>
   </div>
  </div>
 </section>
@@ -374,28 +432,28 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--gl);padding-top:20px;fo
 <section class="cta" id="contact">
  <div class="wrap rv">
   <h2>See your fleet the way Locker does.</h2>
-  <p>Open the working prototype: the digital twin with its ticket rooms, the action queue, training, the associate, condition monitoring, contracts and cyber, with sample data.</p>
+  <p>Open the prototype: the digital twin with its ticket rooms, the action queue, training, the associate, condition monitoring, contracts and cyber, all with sample data.</p>
   <a class="btn pri" href="app/">Open the prototype</a>
  </div>
 </section>
 <footer>
  <div class="wrap">
-  <div><a class="logo" href="#top"><span><b style="font-family:Cinzel,serif;font-size:21px;color:#fff"><span style="color:var(--kelp)">Cthulhu</span> Locker</b></span></a><p style="margin:12px 0 0">The maintenance and decision layer for complex systems.</p><p style="margin:6px 0 0">cthulhu.locker</p></div>
+  <div><a class="logo" href="#top"><span><b style="font-family:Cinzel,serif;font-size:21px;color:#fff"><span style="color:var(--kelp)">Cthulhu</span> Locker</b></span></a><p style="margin:12px 0 0">A maintenance and decision layer for complex systems, in development.</p><p style="margin:6px 0 0">cthulhu.locker</p></div>
   <div><h4>Platform</h4><a href="#platform">How it works</a><a href="#twin">Digital twin</a><a href="#security">Security</a></div>
   <div><h4>Sectors</h4><a href="#sectors">Naval</a><a href="#sectors">Aerospace</a><a href="#sectors">Space bases</a><a href="#sectors">Infrastructure</a></div>
   <div><h4>Company</h4><a href="#case">Case study</a><a href="#contact">Contact</a></div>
-  <p class="fine">Prototype. Ships, sensors, parts, vendors and contracts shown in the product are sample data; carrier facts are from public reporting. Unclassified.</p>
+  <p class="fine">Prototype. No language model is connected yet; answers are scripted, and document reading and fleet sync are simulated. Ships, sensors, parts, vendors and contracts shown in the product are sample data; carrier facts are from public reporting. Unclassified.</p>
  </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="app/vendor/three-0.128.0.min.js" defer></script>
 <script>
 {
 document.documentElement.classList.add('js');
 const $=s=>document.querySelector(s),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* header, progress, parallax */
-const hdr=$('#hdr'),bar=$('#bar'),hb=$('#herobg');
-const onScroll=()=>{const y=scrollY,h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?y/h*100:0)+'%';hdr.classList.toggle('top',y<40);if(!reduce&&y<innerHeight*1.2)hb.style.transform=`translateY(${y*.25}px)`};
+const hdr=$('#hdr'),bar=$('#bar');
+const onScroll=()=>{const y=scrollY,h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?y/h*100:0)+'%';hdr.classList.toggle('top',y<40);};
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 /* menu */
 const mb=$('#mbtn');const setMenu=o=>{document.body.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':''};
@@ -415,7 +473,7 @@ const imgs=[...document.querySelectorAll('#screen img')],stag=$('#stag'),names=[
 const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=+e.target.dataset.img;document.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s===e.target));imgs.forEach((im,j)=>im.classList.toggle('on',j===i));stag.textContent=names[i]}}),{rootMargin:'-45% 0px -45% 0px'});
 document.querySelectorAll('.step').forEach(s=>sio.observe(s));document.querySelector('.step').classList.add('on');
 /* twin tabs */
-const TV=[['Physical','twin_overview','Shipyard twin','The carrier in the graving dock with live markers on every key system.'],['Cutaway','twin_cut','Deck levels','Slice the hull and step through decks; each level lists its systems and their health.'],['X-ray','twin_xray','Inside the hull','Compartments, piping and cable runs, colored by system health.'],['Thermal and stress','twin_thermal','Heat and load','Stress concentrations and hot equipment from the structural and sensor models.'],['Logistics flow','twin_logistics','Material in motion','Parts moving from warehouse to dock, pier to ship, and data from test basin to tower.'],['Flight deck','twin_deck','Walk the deck','First-person tour stops from the flight deck to the dry dock floor.']];
+const TV=[['Physical','twin_overview','Shipyard twin','The carrier in the graving dock with markers on key systems.'],['Cutaway','twin_cut','Deck levels','Slice the hull and step through decks; each level lists its systems and their health.'],['X-ray','twin_xray','Inside the hull','Compartments, piping and cable runs, colored by system health.'],['Thermal and stress','twin_thermal','Heat and load','Illustrative stress concentrations and hot equipment, drawn from sample data.'],['Logistics flow','twin_logistics','Material in motion','Parts moving from warehouse to dock, pier to ship, and data from test basin to tower.'],['Flight deck','twin_deck','Walk the deck','First-person tour stops from the flight deck to the dry dock floor.']];
 $('#view').innerHTML=TV.map((t,i)=>`<img src="img/${t[1]}.webp" alt="Digital twin, ${t[0]} view" ${i?'loading="lazy"':''} class="${i?'':'on'}">`).join('')+`<div class="cap glass" id="cap"></div>`;
 $('#tabs').innerHTML=TV.map((t,i)=>`<button role="tab" aria-selected="${!i}" class="${i?'':'on'}" data-i="${i}">${t[0]}</button>`).join('');
 const setTab=i=>{document.querySelectorAll('#tabs button').forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-selected',i===j)});document.querySelectorAll('#view img').forEach((im,j)=>im.classList.toggle('on',i===j));$('#cap').innerHTML=`<b>${TV[i][2]}</b><span>${TV[i][3]}</span>`};
@@ -440,7 +498,7 @@ $('#rail').querySelectorAll('.rv').forEach(el=>io.observe(el));
 const rail=$('#rail');const go=d=>rail.scrollBy({left:d*Math.min(420,rail.clientWidth*.85),behavior:reduce?'auto':'smooth'});
 $('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
 rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});rail.tabIndex=0;
-/* live sparkline */
+/* simulated sparkline */
 const sp=$('#spark');let pts=Array.from({length:60},(_,i)=>52+i*.45+Math.sin(i*.7)*2.5);
 const draw=()=>{const y=v=>120-(v-40)/50*120;sp.innerHTML=`<line x1="0" x2="600" y1="${y(85)}" y2="${y(85)}" stroke="#ff6b6b" stroke-dasharray="6 6" opacity=".7"/><line x1="0" x2="600" y1="${y(78)}" y2="${y(78)}" stroke="#e9bf55" stroke-dasharray="6 6" opacity=".7"/><polyline fill="none" stroke="#2fd08a" stroke-width="2.5" points="${pts.map((v,i)=>`${i*10},${y(v)}`).join(' ')}"/><circle cx="590" cy="${y(pts[59])}" r="5" fill="#2fd08a"/><text x="8" y="${y(78)-6}" fill="#e9bf55" font-size="13">warning</text>`};
 draw();if(!reduce)setInterval(()=>{let n=pts[59]+.42+(Math.random()-.5)*2.2;if(n>80)n=58;pts=[...pts.slice(1),n];draw()},900);
@@ -448,48 +506,45 @@ draw();if(!reduce)setInterval(()=>{let n=pts[59]+.42+(Math.random()-.5)*2.2;if(n
 const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;cio.unobserve(e.target);const el=e.target,to=+el.dataset.n;if(reduce)return;const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/1400);el.textContent=Math.round(to*(1-Math.pow(1-k,3))).toLocaleString();if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}),{threshold:.6});
 document.querySelectorAll('[data-n]').forEach(el=>cio.observe(el));
 
-/* hero: holographic digital twin */
-const heroTwin=()=>{const host=$('#herobg');if(!window.THREE){host.classList.add('fb');return}
- const T=THREE;let R;try{R=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){host.classList.add('fb');return}
- R.setPixelRatio(Math.min(devicePixelRatio,2));host.prepend(R.domElement);
- const sc=new T.Scene();sc.fog=new T.Fog('#03121a',600,1700);const cam=new T.PerspectiveCamera(32,1,1,4000);const g=new T.Group();sc.add(g);
- const keel=x=>x<-120?-12+(-120-x)*.17:x>100?-12+(x-100)*.22:-12;
- const hw=x=>{let w=20;if(x>70){const t=Math.min((x-70)/102,1);w=20*(1-Math.pow(t,1.7))+.4}if(x<-140)w=20-(-140-x)*.1;return w};
- const sec=x=>{const w=hw(x),k=keel(x),bf=x>50?Math.max(.08,1-(x-50)/95):x<-130?.7:1,b=w*.82*bf,kb=w*.42*bf;const P=[[17.5,w],[6,w*.99],[-1,w*.96],[-6,w*.9],[k+3,b],[k,kb]];return [...P.map(([y,z])=>[y,-z]),...P.reverse().map(([y,z])=>[y,z])]};
- const xs=[];for(let x=-166;x<=172;x+=3)xs.push(x);
- const pos=[],idx=[];let n=0;xs.forEach(x=>{const s=sec(x);n=s.length;s.forEach(([y,z])=>pos.push(x,y,z))});for(let i=0;i<xs.length-1;i++)for(let j=0;j<n-1;j++){const a=i*n+j;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}
- const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(pos,3));hg.setIndex(idx);hg.computeVertexNormals();
- g.add(new T.Mesh(hg,new T.MeshBasicMaterial({color:'#0b3a46',transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false})));
- const L=(pts,c,o)=>{const l=new T.Line(new T.BufferGeometry().setFromPoints(pts.map(p=>new T.Vector3(...p))),new T.LineBasicMaterial({color:c,transparent:true,opacity:o,blending:T.AdditiveBlending}));g.add(l);return l};
- for(let i=0;i<xs.length;i+=3){const s=sec(xs[i]);L([...s,s[0]].map(([y,z])=>[xs[i],y,z]),'#3fb8d8',.28)}
- for(let j=0;j<n;j++)L(xs.map(x=>{const p=sec(x)[j];return [x,p[0],p[1]]}),'#5fe0ff',j===2||j===9?.8:.35);
- L(xs.map(x=>[x,0,hw(x)*.97]),'#2fd08a',.9);L(xs.map(x=>[x,0,-hw(x)*.97]),'#2fd08a',.9);
- const DK=[[-168,-28],[-168,30],[-20,34],[60,38],[120,34],[150,24],[173,6],[173,-6],[150,-18],[60,-26],[10,-30],[-40,-45],[-120,-43],[-160,-34]];
- L([...DK,DK[0]].map(([x,z])=>[x,20,z]),'#8ff5c8',.95);L([...DK,DK[0]].map(([x,z])=>[x,17.5,z]),'#3fb8d8',.4);
- const deck=new T.Shape(DK.map(p=>new T.Vector2(p[0],p[1])));const dg=new T.ShapeGeometry(deck);dg.rotateX(Math.PI/2);const dm=new T.Mesh(dg,new T.MeshBasicMaterial({color:'#0d4b55',transparent:true,opacity:.35,side:T.DoubleSide,depthWrite:false}));dm.position.y=20;g.add(dm);
- L([[-166,20.1,-6],[40,20.1,-41]],'#bfe9ff',.6);L([[62,20.1,-5],[170,20.1,-3]],'#e9bf55',.7);L([[62,20.1,8],[164,20.1,8]],'#e9bf55',.7);L([[-30,20.1,-36],[40,20.1,-27]],'#e9bf55',.6);
- for(let i=0;i<4;i++){const x=-128+i*13,z=-6-(x+166)*.17;L([[x-2,20.1,z+11],[x+2,20.1,z-11]],'#bfe9ff',.7)}
- [[8,23,30,35],[40,25,62,37],[-112,-42,-92,-30]].forEach(([a,b,c,d])=>L([[a,20.1,b],[c,20.1,b],[c,20.1,d],[a,20.1,d],[a,20.1,b]],'#2fd08a',.8));
- const ib=(w,h,d,x,y,z)=>{const e=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(w,h,d)),new T.LineBasicMaterial({color:'#8ff5c8',transparent:true,opacity:.9}));e.position.set(x,y,z);g.add(e);const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:'#0d4b55',transparent:true,opacity:.35,depthWrite:false}));m.position.set(x,y,z);g.add(m)};
- ib(30,10,9,-45,25,31);ib(24,8,8,-44,34,31);ib(20,6,9,-43,41,31);L([[-43,44,31],[-43,62,31]],'#8ff5c8',.9);L([[-48,58,31],[-38,58,31]],'#8ff5c8',.7);
- [[-28,2,-14,-8,-10,-12,12],[14,62,-10,-1,-11,11],[-120,110,7.5,16.5,-16,16],[-118,-52,-10,1,-13,13]].forEach(([x0,x1,y0,y1,z0,z1],i)=>{const e=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(x1-x0,y1-y0,z1-z0)),new T.LineBasicMaterial({color:['#e9bf55','#ff6b6b','#3a9ee6','#2fd08a'][i],transparent:true,opacity:.55}));e.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);g.add(e)});
- const grid=new T.GridHelper(1600,80,'#1d5866','#0c2c35');grid.position.y=-14;grid.material.transparent=true;grid.material.opacity=.5;sc.add(grid);
- const ring=new T.Mesh(new T.RingGeometry(200,201.5,128),new T.MeshBasicMaterial({color:'#2fd08a',transparent:true,opacity:.35,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-13.9;sc.add(ring);
- const scan=new T.Mesh(new T.PlaneGeometry(110,46),new T.MeshBasicMaterial({color:'#5fe0ff',transparent:true,opacity:.1,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));scan.rotation.y=Math.PI/2;scan.position.y=4;g.add(scan);
- const scanE=new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(110,46)),new T.LineBasicMaterial({color:'#5fe0ff',transparent:true,opacity:.6}));scanE.rotation.y=Math.PI/2;g.add(scanE);
- const pg=new T.BufferGeometry(),pp=[];for(let i=0;i<700;i++)pp.push((Math.random()-.5)*900,-14+Math.random()*140,(Math.random()-.5)*600);pg.setAttribute('position',new T.Float32BufferAttribute(pp,3));sc.add(new T.Points(pg,new T.PointsMaterial({color:'#5fe0ff',size:1.4,transparent:true,opacity:.45,sizeAttenuation:true})));
- const HS=[['EMALS','52%','#e9bf55',[132,21,2]],['AAG','57%','#e9bf55',[-122,21,-14]],['AWE elevators','38%','#ff6b6b',[38,0,0]],['VCHT sewage','41%','#ff6b6b',[-18,-6,-10]],['Combat systems','86%','#2fd08a',[-43,62,31]],['Propulsion','82%','#2fd08a',[-85,-4,0]]];
- const hcs=$('#hcs');hcs.innerHTML=HS.map((h,i)=>`<div class="hc" id="hc${i}" style="--c:${h[2]}"><span><b>${h[0]}</b> ${h[1]}</span><i></i></div>`).join('');
- const dots=HS.map(h=>{const m=new T.Mesh(new T.SphereGeometry(1.8,12,10),new T.MeshBasicMaterial({color:h[2]}));m.position.set(...h[3]);g.add(m);return m});
- let W=1,H=1,mx=0,my=0;const rs=()=>{W=host.clientWidth;H=host.clientHeight;R.setSize(W,H,false);cam.aspect=W/H;if(W>900)cam.setViewOffset(W,H,-W*.29,-H*.03,W,H);else cam.clearViewOffset();cam.updateProjectionMatrix()};const hro=new ResizeObserver(rs);hro.observe(host);rs();
- addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
- const v=new T.Vector3();let t=0,last=performance.now(),vis=true;new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(host);
- const loop=now=>{requestAnimationFrame(loop);if(!vis||document.hidden){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;if(!reduce)t+=dt;
-  const a=.5+Math.sin(t*.12)*.22+mx*.2,rad=W>900?640:780;cam.position.set(Math.cos(a)*rad,330+my*-40+Math.sin(t*.2)*10,Math.sin(a)*rad);cam.lookAt(0,0,0);
-  scan.position.x=scanE.position.x=-170+((t*40)%345);scanE.position.y=4;dots.forEach((d,i)=>d.scale.setScalar(1+Math.sin(t*3+i)*.25));
-  R.render(sc,cam);HS.forEach((h,i)=>{v.set(...h[3]).project(cam);const el=document.getElementById('hc'+i);el.style.transform=`translate(${(v.x*.5+.5)*W}px,${(-v.y*.5+.5)*H}px) translate(-50%,-100%)`;el.style.opacity=v.z<1?1:0})};
- requestAnimationFrame(loop)};
-addEventListener('load',heroTwin);
+/* the journey: scroll position drives the camera; stills stand in when 3D is unavailable or motion is reduced */
+{
+ const trip=$('#top'),stage=$('#tstage'),stops=[...trip.querySelectorAll('.stop')],txt=stops.map(s=>s.querySelector('.txt')),links=[...document.querySelectorAll('#gauge ol a')],cover=$('#tcover'),depth=$('#tdepth'),N=stops.length;
+ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+ let mid=[],end=0,J=null,cur=0,shown=-1,stills=null;
+ const measure=()=>{const top=trip.offsetTop,vh=innerHeight;mid=stops.map((s,i)=>i?top+s.offsetTop+(s.offsetHeight-vh)/2:top);end=top+trip.offsetHeight-vh*.4};
+ const place=()=>{const y=scrollY;if(y>=mid[N-1])return N-1+.7*clamp((y-mid[N-1])/(end-mid[N-1]),0,1);let i=0;while(i<N-2&&y>=mid[i+1])i++;const f=clamp((y-mid[i])/(mid[i+1]-mid[i]),0,1);return i+.3*f+.7*f*f*(3-2*f)};
+ const paint=u=>{const at=Math.min(N-1,Math.round(u));
+  txt.forEach((t,i)=>{const d=u-i,o=1-smooth(.2,.36,Math.abs(d));t.style.opacity=o;t.style.visibility=o?'':'hidden';if(!reduce)t.style.transform=`translateY(${-d*90}px)`});
+  if(at!==shown){shown=at;links.forEach((a,i)=>i===at?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current'));if(stills)stills.forEach((im,i)=>{if(Math.abs(i-at)<2&&!im.src)im.src=im.dataset.src;im.classList.toggle('on',i===at)})}};
+ const go=i=>scrollTo({top:Math.round(mid[i]),behavior:reduce?'auto':'smooth'});
+ links.forEach((a,i)=>a.addEventListener('click',e=>{e.preventDefault();go(i)}));
+ $('#gauge').hidden=false;measure();new ResizeObserver(measure).observe(trip);addEventListener('resize',measure);
+ const useStills=()=>{if(stills)return;J=null;trip.classList.remove('live');cover.style.opacity=0;depth.textContent='';$('#tmarks').innerHTML='';const first=stage.querySelector('img');stills=[first,...Array.from({length:N-1},(_,i)=>{const im=new Image();im.alt='';im.dataset.src=`journey/${i+1}.webp`;first.after(im);return im})];shown=-1;const f=()=>paint(place());addEventListener('scroll',f,{passive:true});f()};
+ const start=async()=>{
+  const small=innerWidth<800||navigator.deviceMemory<=4,cv=$('#tcanvas');let j;
+  try{j=Journey.create({canvas:cv,small,onLost:useStills})}catch(e){useStills();return}
+  let dpr=Math.min(devicePixelRatio,small?1.5:2);const size=()=>j.resize(stage.clientWidth,stage.clientHeight,dpr);size();new ResizeObserver(size).observe(stage);
+  // visit every stop once behind the still, so shaders compile now and not mid-flight
+  for(let i=0;i<N;i++){j.seek(i);j.render(0);await new Promise(r=>setTimeout(r,16))}
+  if(stills)return;J=j;cur=place();
+  const M=[['Catapults','52%','#e9bf55',[112,21,2],1],['Arresting gear','57%','#e9bf55',[-122,21,-12],1],['Weapons elevators','38%','#ff8b7a',[4,21,-22],1],['Radar and combat systems','86%','#2fd08a',[-43,45,31],1],
+   ...['Technical manual, chapter 6','Cable wear card A-112','Fleet report on cable fatigue','A sailor\'s tip: the gauge reads 3% high in rain'].map((t,i)=>[t,'','#6df0bd',j.sources()[i],5])];
+  $('#tmarks').innerHTML=M.map(m=>`<div class="hc" style="--c:${m[2]}"><span><b>${m[0]}</b> ${m[1]}</span><i></i></div>`).join('');const el=[...$('#tmarks').children];
+  let mx=0,my=0,tx=0,ty=0,last=performance.now(),t=0,vis=true,slow=0,n=0;
+  if(matchMedia('(hover:hover)').matches)addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1},{passive:true});
+  new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(stage);
+  const frame=now=>{if(!J)return;requestAnimationFrame(frame);const gap=now-last;last=now;if(!vis||document.hidden)return;const dt=Math.min(.05,gap/1000);t+=dt;
+   cur+=(place()-cur)*(1-Math.exp(-dt*5.5));mx+=(tx-mx)*(1-Math.exp(-dt*3));my+=(ty-my)*(1-Math.exp(-dt*3));
+   j.seek(cur);j.render(t,mx,my);paint(cur);cover.style.opacity=j.cover;
+   const h=Math.round(j.height);depth.textContent=h>=0?`${h} m above water`:`${-h} m below water`;
+   const W=stage.clientWidth;M.forEach((m,i)=>{const p=j.project(m[3]),o=p.on&&Math.abs(cur-m[4])<.22&&p.x>W*.36&&p.x<W-150;el[i].style.opacity=o?1:0;if(o)el[i].style.transform=`translate(${p.x}px,${p.y}px) translate(-50%,-100%)`});
+   // drop resolution, never frames: after a second of slow frames, render fewer pixels
+   if(gap<250){slow+=gap;if(++n===50){if(slow/n>27&&dpr>.8){dpr=Math.max(.8,dpr*.8);size()}n=slow=0}}};
+  requestAnimationFrame(frame);trip.classList.add('live')};
+ paint(place());
+ if(reduce||navigator.connection?.saveData)useStills();else addEventListener('load',()=>window.THREE&&window.Journey?start():useStills());
+}
+
 /* active nav */
 const nl=[...document.querySelectorAll('nav.links a')];const nio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)nl.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
 ['platform','twin','sectors','security','case'].forEach(id=>nio.observe(document.getElementById(id)));
