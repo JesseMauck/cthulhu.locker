@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cthulhu Locker</title>
-<meta name="claude:search" content="Marketing website for Cthulhu Locker, a prototype maintenance and decision platform for complex systems such as naval ships, aerospace fleets and critical infrastructure. The prototype uses sample data and scripted rules; an on-device language model is planned. Scrolling flies a 3D camera from the horizon over an aircraft carrier, down through its hangar and machinery, under the hull to a giant octopus in the deep, and back up beside an unmanned vessel. Below are a data pipeline, digital twin showcase, sector cards and a case study.">
+<title>Cthulhu's Locker</title>
+<meta name="claude:search" content="Marketing website for Cthulhu's Locker, a prototype maintenance and decision platform for complex systems such as naval ships, aerospace fleets and critical infrastructure. The prototype uses sample data and scripted rules; an on-device language model is planned. Scrolling flies a 3D camera from the horizon over an aircraft carrier, down through its hangar and machinery, under the hull to a giant octopus in the deep, and back up beside an unmanned vessel. Below are a data pipeline, digital twin showcase, sector cards and a case study.">
 <script src="journey/journey.js?v=1" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800;125,800&family=Cinzel:wght@700&family=Inter:wght@400;500;600&display=swap">
@@ -47,7 +47,8 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 .mbtn i,.mbtn i::before,.mbtn i::after{display:block;width:18px;height:2px;background:var(--ink);border-radius:2px;position:relative;transition:transform .3s}
 .mbtn i::before,.mbtn i::after{content:"";position:absolute;left:0}.mbtn i::before{top:-6px}.mbtn i::after{top:6px}
 .open .mbtn i{background:transparent}.open .mbtn i::before{transform:translateY(6px) rotate(45deg)}.open .mbtn i::after{transform:translateY(-6px) rotate(-45deg)}
-@media(max-width:1200px){nav.links{display:none}header .hcta{display:none}.mbtn{margin-left:auto}}
+@media(max-width:1260px){nav.links{display:none}header .hcta{display:none}.mbtn{margin-left:auto}}
+@media(max-width:360px){.logo{gap:8px}.logo b{font-size:18px}}
 .menu{position:fixed;inset:0;z-index:45;display:grid;align-content:start;padding:110px 0 40px;background:rgba(2,7,10,.72);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;overflow-y:auto}
 .open .menu{opacity:1;visibility:visible}
 .menu .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px}
@@ -63,7 +64,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 <div class="bar" id="bar"></div>
 <header id="hdr" class="top">
  <div class="wrap"><div class="in glass">
-  <a class="logo" href="#top" aria-label="Cthulhu Locker home"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fd08a"/><stop offset="1" stop-color="#3a9ee6"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="#071a1c" stroke="url(#lg)" stroke-width="2.5"/><path d="M20 30C19 15 45 15 44 30c0 5-3 8-4 9H24c-1-1-4-4-4-9z" fill="url(#lg)"/><circle cx="27.5" cy="28" r="2.4" fill="#03080a"/><circle cx="36.5" cy="28" r="2.4" fill="#03080a"/><g fill="none" stroke="url(#lg)" stroke-width="2.8" stroke-linecap="round"><path d="M24 39c-2 7-9 6-8 12"/><path d="M29 39c-1 9-6 10-4 16"/><path d="M35 39c1 9 6 10 4 16"/><path d="M40 39c2 7 9 6 8 12"/></g></svg><span><b><span>Cthulhu</span> Locker</b></span></a>
+  <a class="logo" href="#top" aria-label="Cthulhu's Locker home"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fd08a"/><stop offset="1" stop-color="#3a9ee6"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="#071a1c" stroke="url(#lg)" stroke-width="2.5"/><path d="M20 30C19 15 45 15 44 30c0 5-3 8-4 9H24c-1-1-4-4-4-9z" fill="url(#lg)"/><circle cx="27.5" cy="28" r="2.4" fill="#03080a"/><circle cx="36.5" cy="28" r="2.4" fill="#03080a"/><g fill="none" stroke="url(#lg)" stroke-width="2.8" stroke-linecap="round"><path d="M24 39c-2 7-9 6-8 12"/><path d="M29 39c-1 9-6 10-4 16"/><path d="M35 39c1 9 6 10 4 16"/><path d="M40 39c2 7 9 6 8 12"/></g></svg><span><b><span>Cthulhu's</span> Locker</b></span></a>
   <nav class="links" aria-label="Main"><a href="#platform">Platform</a><a href="#twin">Digital twin</a><a href="#sectors">Sectors</a><a href="#security">Security</a><a href="#work">Work and training</a><a href="#stack">Integrations</a><a href="#case">Case study</a></nav>
   <a class="btn pri hcta" href="app/">Open the prototype</a>
   <button class="mbtn glass" id="mbtn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i></button>
@@ -145,7 +146,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
  </div></div>
  <div class="stop" id="stop-0"><div><div class="wrap"><div class="txt">
   <h1>Every complex system, <em>ready</em>.</h1>
-  <p>Cthulhu Locker is a maintenance and decision layer in development for ships, bases, spacecraft and critical infrastructure. Scroll to come aboard and follow one fault from the horizon to the part that caused it.</p>
+  <p>Cthulhu's Locker is a maintenance and decision layer in development for ships, bases, spacecraft and critical infrastructure. Scroll to come aboard and follow one fault from the horizon to the part that caused it.</p>
   <p class="note">The working prototype runs on sample data and scripted rules. <a href="#status">See what works today</a></p>
   <div class="row"><a class="btn pri" href="#platform">Explore the platform</a><a class="btn" href="app/">Open the prototype</a></div>
  </div></div></div></div>
@@ -224,7 +225,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
    <img class="on" src="img/logs.webp" alt="Log cleaning queue with proposed records and confidence scores">
    <img src="img/sensors.webp" alt="Condition monitoring with simulated sensor charts and recommendations" loading="lazy">
    <img src="img/associate.webp?v=3" alt="Associate chat giving a sourced repair recommendation" loading="lazy">
-   <img src="img/rec.webp" alt="Recommendation with evidence, parts and prescriptive plan" loading="lazy">
+   <img src="img/rec.webp?v=2" alt="Recommendation with evidence, parts and prescriptive plan" loading="lazy">
    <img src="img/cyber.webp" alt="Cyber patching and approvals table" loading="lazy">
    <span class="tag glass" id="stag">Clean</span>
   </div></div>
@@ -438,7 +439,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--gl);padding-top:20px;fo
 </section>
 <footer>
  <div class="wrap">
-  <div><a class="logo" href="#top"><span><b style="font-family:Cinzel,serif;font-size:21px;color:#fff"><span style="color:var(--kelp)">Cthulhu</span> Locker</b></span></a><p style="margin:12px 0 0">A maintenance and decision layer for complex systems, in development.</p><p style="margin:6px 0 0">cthulhu.locker</p></div>
+  <div><a class="logo" href="#top"><span><b style="font-family:Cinzel,serif;font-size:21px;color:#fff"><span style="color:var(--kelp)">Cthulhu's</span> Locker</b></span></a><p style="margin:12px 0 0">A maintenance and decision layer for complex systems, in development.</p><p style="margin:6px 0 0">cthulhu.locker</p></div>
   <div><h4>Platform</h4><a href="#platform">How it works</a><a href="#twin">Digital twin</a><a href="#security">Security</a></div>
   <div><h4>Sectors</h4><a href="#sectors">Naval</a><a href="#sectors">Aerospace</a><a href="#sectors">Space bases</a><a href="#sectors">Infrastructure</a></div>
   <div><h4>Company</h4><a href="#case">Case study</a><a href="#contact">Contact</a></div>

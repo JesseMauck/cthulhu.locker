@@ -1,4 +1,4 @@
-# Cthulhu Locker
+# Cthulhu's Locker
 
 AI maintenance and decision layer for complex systems: ships, bases, spacecraft and critical infrastructure. It cleans maintenance data, labels it, retrieves the right knowledge, recommends the action and keeps a person accountable.
 
