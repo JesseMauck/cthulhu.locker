@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cthulhu Locker</title>
-<meta name="claude:search" content="Marketing website for Cthulhu Locker, an AI maintenance and decision platform for complex systems such as naval ships, aerospace fleets and critical infrastructure. Scrolling flies a 3D camera from the horizon over an aircraft carrier, down through its hangar and machinery, under the hull to a giant octopus in the deep, and back up beside an unmanned vessel. Below are a data pipeline, digital twin showcase, sector cards and a case study.">
+<meta name="claude:search" content="Marketing website for Cthulhu Locker, a prototype maintenance and decision platform for complex systems such as naval ships, aerospace fleets and critical infrastructure. The prototype uses sample data and scripted rules; an on-device language model is planned. Scrolling flies a 3D camera from the horizon over an aircraft carrier, down through its hangar and machinery, under the hull to a giant octopus in the deep, and back up beside an unmanned vessel. Below are a data pipeline, digital twin showcase, sector cards and a case study.">
 <script src="journey/journey.js?v=1" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800;125,800&family=Cinzel:wght@700&family=Inter:wght@400;500;600&display=swap">
@@ -99,6 +99,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 .stop .txt{max-width:500px;pointer-events:auto;text-shadow:0 1px 18px rgba(2,7,10,.7)}
 .stop h2{font-size:clamp(34px,4.1vw,60px);text-wrap:balance}
 .stop p{color:#d5e3e1;font-size:clamp(17px,1.35vw,19px);margin:20px 0 0}
+.stop p.note{font-size:15px;margin-top:12px;color:var(--mute)}.stop .note a{color:var(--kelp);text-decoration:underline;text-underline-offset:3px}
 .stop .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
 .stop h1{font-size:clamp(46px,7vw,108px);max-width:9ch}
 .stop h1 em{font-style:normal;color:var(--kelp)}
@@ -144,34 +145,35 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
  </div></div>
  <div class="stop" id="stop-0"><div><div class="wrap"><div class="txt">
   <h1>Every complex system, <em>ready</em>.</h1>
-  <p>Cthulhu Locker is the AI maintenance and decision layer for ships, bases, spacecraft and critical infrastructure. Scroll to come aboard and follow one fault from the horizon to the part that caused it.</p>
+  <p>Cthulhu Locker is a maintenance and decision layer in development for ships, bases, spacecraft and critical infrastructure. Scroll to come aboard and follow one fault from the horizon to the part that caused it.</p>
+  <p class="note">The working prototype runs on sample data and scripted rules. <a href="#status">See what works today</a></p>
   <div class="row"><a class="btn pri" href="#platform">Explore the platform</a><a class="btn" href="app/">Open the prototype</a></div>
  </div></div></div></div>
  <div class="stop" id="stop-1"><div><div class="wrap"><div class="txt">
   <h2>The ship is always reporting.</h2>
-  <p>Readings come off the catapults, the elevators and the plant around the clock. Locker scores the health of every system and marks the ones that need a person.</p>
+  <p>Catapults, elevators and the plant give off readings around the clock. In the prototype, simulated sensors feed a health score for every system and mark the ones that need a person.</p>
  </div></div></div></div>
  <div class="stop" id="stop-2"><div><div class="wrap"><div class="txt">
   <h2>The records need work before the ship does.</h2>
-  <p>Typos, impossible dates, missing hull numbers. Agents propose each correction, a reviewer accepts it, and a loose page becomes a record you can search.</p>
+  <p>Typos, impossible dates, missing hull numbers. The prototype shows a proposed correction beside each sample entry, and a reviewer accepts, edits or rejects it. Reading photographed pages is planned.</p>
  </div></div></div></div>
  <div class="stop" id="stop-3"><div><div class="wrap"><div class="txt">
   <h2>One cable, 32 hours from its limit.</h2>
-  <p>Wear on the engine 2 purchase cable is climbing. Locker found the trend, located the part and drafted the plan. A person approves it before work starts.</p>
+  <p>Wear on the engine 2 purchase cable is climbing. From simulated readings, the prototype projects the trend, shows where the part is and lays out a plan. A person approves it before work starts.</p>
   <div class="wear glass"><svg viewBox="0 0 420 112" role="img" aria-label="Cable wear rising to 73.3 percent, with a projection that crosses the 75 percent warning limit in about 32 hours"><path d="M0 30H420" stroke="#e9bf55" stroke-dasharray="5 6"/><text x="0" y="21" fill="#e9bf55" font-size="13">Warning at 75%</text><path d="M0 102L22 99 44 100 66 92 88 94 110 86 132 87 154 78 176 80 198 71 220 72 242 62 264 60 286 51" fill="none" stroke="#2fd08a" stroke-width="2.5" stroke-linejoin="round"/><path d="M286 51L372 30 412 20" fill="none" stroke="#ff7a62" stroke-width="2.5" stroke-dasharray="4 5"/><circle cx="286" cy="51" r="5" fill="#2fd08a"/><circle cx="372" cy="30" r="5" fill="#ff7a62"/></svg>
    <dl><dt>Wear now</dt><dd>73.3%</dd><dt>Part</dt><dd>On board</dd><dt>Job</dt><dd>4 h, crew of 4</dd></dl><small>Sample data from the prototype</small></div>
  </div></div></div></div>
  <div class="stop" id="stop-4"><div><div class="wrap"><div class="txt">
-  <h2>No signal down here. Locker still answers.</h2>
-  <p>The model, the manuals and the twin run on the ship's own hardware. When the link drops, the answers keep coming and the work is saved to sync later.</p>
+  <h2>No signal down here. That is what we are designing for.</h2>
+  <p>The plan is to run the model, the manuals and the twin on the ship's own hardware, so a lost link does not stop the work. Today the prototype simulates the lost link and the sync, and its answers are scripted.</p>
  </div></div></div></div>
  <div class="stop" id="stop-5"><div><div class="wrap"><div class="txt">
-  <h2>What the fleet knows is kept in the deep.</h2>
-  <p>Manuals, past repairs, and tips from sailors who have since moved on. Locker reaches for the few that matter to this part and shows where each one came from.</p>
+  <h2>What the fleet knows should not leave with the sailor.</h2>
+  <p>Manuals, past repairs, and tips from sailors who have since moved on. Locker is designed to find the few that matter to this part and show where each one came from. The prototype does this with a small set of sample sources.</p>
  </div></div></div></div>
  <div class="stop" id="stop-6"><div><div class="wrap"><div class="txt">
-  <h2>Back on the surface, every hull learns.</h2>
-  <p>The link returns and the repair syncs across the fleet, to carriers, destroyers and unmanned craft that have nobody aboard to ask.</p>
+  <h2>Back on the surface, every hull should learn.</h2>
+  <p>When the link returns, the goal is for one repair to reach the whole fleet: carriers, destroyers and unmanned craft that have nobody aboard to ask. Fleet sync is simulated today.</p>
   <div class="row"><a class="btn pri" href="app/">Open the prototype</a><a class="btn" href="#platform">See how it works</a></div>
  </div></div></div></div>
 </section>
@@ -188,7 +190,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 <section class="say" id="platform">
  <div class="wrap">
   <h2 id="sayh">Maintenance data is messy. Readiness depends on <span class="k">turning it into action</span> before the system goes down.</h2>
-  <p class="rv">Logbooks carry typos and wrong dates, manuals run to thousands of pages, sensors drift, and the expert who knew the fix rotated out last month. Locker turns all of it into one plan a maintainer can trust and a commander can sign.</p>
+  <p class="rv">Logbooks carry typos and wrong dates, manuals run to thousands of pages, sensors drift, and the expert who knew the fix rotated out last month. Locker is being built to turn all of it into one plan a maintainer can trust and a commander can sign.</p>
  </div>
 </section>
 
@@ -212,16 +214,16 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 <section class="pipe" aria-label="How Locker works">
  <div class="wrap">
   <div class="steps" id="steps">
-   <div class="step" data-img="0"><div class="n">01 · Clean</div><h3>Fix the record before you trust it.</h3><p>Agents correct typos, impossible dates, missing fields and near-duplicates across logbooks, exports and photographed pages.</p><ul><li>Each proposed fix carries a confidence score</li><li>Reviewers accept, edit or reject in one click</li></ul></div>
-   <div class="step" data-img="1"><div class="n">02 · Label</div><h3>Every entry tagged and searchable.</h3><p>Records are labelled by system, component, failure mode and action, and corrections feed back into the knowledge base.</p><ul><li>Common labels across platforms</li><li>Reviewer edits become structured feedback</li></ul></div>
-   <div class="step" data-img="2"><div class="n">03 · Retrieve</div><h3>The right page, for this hull, right now.</h3><p>The associate pulls manual sections, maintenance cards, history, live telemetry and fleet tips for the exact variant, and adapts to the maintainer's skill level.</p><ul><li>Runs on the edge node with no link</li><li>Every answer cites its sources</li></ul></div>
+   <div class="step" data-img="0"><div class="n">01 · Clean</div><h3>Fix the record before you trust it.</h3><p>Typos, impossible dates, missing fields and near-duplicates each get a proposed fix. The prototype works on sample log entries; reading uploaded files and photographed pages is planned.</p><ul><li>Each proposed fix carries a confidence score</li><li>Reviewers accept, edit or reject in one click</li></ul></div>
+   <div class="step" data-img="1"><div class="n">02 · Label</div><h3>Every entry tagged and searchable.</h3><p>Records are labelled by system, component, failure mode and action, and each correction is kept with the entry so it can guide later labels.</p><ul><li>Common labels across platforms</li><li>Reviewer edits saved as structured feedback</li></ul></div>
+   <div class="step" data-img="2"><div class="n">03 · Retrieve</div><h3>The right page, for this hull, right now.</h3><p>The associate brings together manual references, maintenance cards, history, sensor readings and fleet tips, and adapts to the maintainer's skill level. Today it follows scripted rules over sample data.</p><ul><li>Lists the sample sources behind each recommended repair</li><li>Planned: a language model on the edge node that works with no link</li></ul></div>
    <div class="step" data-img="3"><div class="n">04 · Recommend</div><h3>From alarm to a signed plan.</h3><p>Predictive, condition-based and preventive recommendations open into a plan: checklist, parts location, start-by date, maintenance level and the contract route if parts are missing.</p><ul><li>Ship stores, homeport transfer or contract action</li><li>Impact traced to system, subsystem and mission</li></ul></div>
-   <div class="step" data-img="4"><div class="n">05 · Accountable human</div><h3>Autonomy where it has earned it.</h3><p>Each action type has its own autonomy level. Contracts and software patches always need named approvals, and calibration shows how often the agent is right.</p><ul><li>From human-only to autonomous, by risk</li><li>Every agent action logged and reversible</li></ul></div>
+   <div class="step" data-img="4"><div class="n">05 · Accountable human</div><h3>Autonomy where it has earned it.</h3><p>Each action type has its own autonomy level. Contracts and software patches always need named approvals, and sample calibration figures show how often a recommendation proves right.</p><ul><li>From human-only to autonomous, by risk</li><li>A named person behind every approval</li></ul></div>
   </div>
   <div class="stage"><div class="screen" id="screen">
    <img class="on" src="img/logs.webp" alt="Log cleaning queue with proposed records and confidence scores">
-   <img src="img/sensors.webp" alt="Condition monitoring with live sensor charts and agent recommendations" loading="lazy">
-   <img src="img/associate.webp" alt="Associate chat giving a sourced repair recommendation" loading="lazy">
+   <img src="img/sensors.webp" alt="Condition monitoring with simulated sensor charts and recommendations" loading="lazy">
+   <img src="img/associate.webp?v=2" alt="Associate chat giving a sourced repair recommendation" loading="lazy">
    <img src="img/rec.webp" alt="Recommendation with evidence, parts and prescriptive plan" loading="lazy">
    <img src="img/cyber.webp" alt="Cyber patching and approvals table" loading="lazy">
    <span class="tag glass" id="stag">Clean</span>
@@ -251,7 +253,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 </style>
 <section class="twin" id="twin">
  <div class="wrap">
-  <div class="sec-h rv"><h2>Walk the ship before you board it.</h2><p>A real-time digital twin shows every key system in place, deck by deck. Select a system to see its health, live sensors, open work, contracts and records.</p></div>
+  <div class="sec-h rv"><h2>Walk the ship before you board it.</h2><p>A 3D digital twin shows key systems in place, deck by deck. Select a system to see its health, simulated sensors, open work, contracts and records.</p></div>
   <div class="tabs glass rv" id="tabs" role="tablist"></div>
   <div class="view rv" id="view"></div>
   <div class="decks rv">
@@ -283,7 +285,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 @keyframes dash{to{stroke-dashoffset:-140}}
 </style>
 <section class="sectors" id="sectors">
- <div class="wrap sec-h rv"><h2>One platform. Any complex system.</h2><div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><p>Solve the common problems once and reuse the solution across fleets, bases and industries, without bespoke software for every platform.</p><div class="rnav"><button class="glass" id="prev" aria-label="Previous sector">←</button><button class="glass" id="next" aria-label="Next sector">→</button></div></div></div>
+ <div class="wrap sec-h rv"><h2>One platform. Any complex system.</h2><div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><p>The aim is to solve the common problems once and reuse the solution across fleets, bases and industries. The prototype covers naval ships; the other sectors show where the same approach could go.</p><div class="rnav"><button class="glass" id="prev" aria-label="Previous sector">←</button><button class="glass" id="next" aria-label="Next sector">→</button></div></div></div>
  <div class="rail" id="rail"></div>
 </section>
 
@@ -304,13 +306,13 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 </style>
 <section class="caps" id="security">
  <div class="wrap">
-  <div class="sec-h rv"><h2>Built for the edge, the yard and the watch floor.</h2><p>Everything a maintainer, supply officer, contracting officer and cyber watch needs, in one place.</p></div>
+  <div class="sec-h rv"><h2>Designed for the edge, the yard and the watch floor.</h2><p>What a maintainer, supply officer, contracting officer and cyber watch need, in one place. The prototype walks through each workflow with sample data.</p></div>
   <div class="cgrid">
-   <div class="cbox glass c7 rv"><h3>Condition monitoring that explains itself</h3><p>IoT telemetry from every ship in theater. Predictive, condition-based and preventive recommendations show the trend, the limit, the deferral risk and the parts.</p><svg class="spark" id="spark" viewBox="0 0 600 120" preserveAspectRatio="none" aria-label="Live sensor trend approaching a warning limit"></svg></div>
+   <div class="cbox glass c7 rv"><h3>Condition monitoring that explains itself</h3><p>Simulated telemetry from four sample ships. Predictive, condition-based and preventive recommendations show the trend, the limit, the deferral risk and the parts.</p><svg class="spark" id="spark" viewBox="0 0 600 120" preserveAspectRatio="none" aria-label="Simulated sensor trend approaching a warning limit"></svg></div>
    <div class="cbox glass c5 rv"><h3>Human at the apex</h3><p>Autonomy is set per action type and capped where the stakes are high.</p><div class="lvls"><div>Report faulty sensors<i>Autonomous</i></div><div>Clean and label logs<i class="a">Supervised</i></div><div>Requisitions and transfers<i class="a">Advisory</i></div><div>Contract actions<i class="h">Human only</i></div><div>Software and cyber patches<i class="h">Human only</i></div></div></div>
-   <div class="cbox glass c4 rv"><h3>Cyber and software</h3><p>Stage, approve, apply, verify and roll back patches across C6ISR systems. Downloads queue while disconnected; applying needs ISSM and commanding officer approval.</p><img src="img/cyber.webp" alt="Cyber patching table" loading="lazy"></div>
+   <div class="cbox glass c4 rv"><h3>Cyber and software</h3><p>Stage, approve, apply, verify and roll back patches across C6ISR systems. Applying needs ISSM and commanding officer approval. The patches and systems are simulated.</p><img src="img/cyber.webp" alt="Cyber patching table" loading="lazy"></div>
    <div class="cbox glass c4 rv"><h3>Request to award to impact</h3><p>A maintenance request flows from the associate to requirement, RFP, bids, award and performance monitoring, then back to system and mission readiness.</p><img src="img/contracts.webp" alt="Government and contractor swimlane" loading="lazy"></div>
-   <div class="cbox glass c4 rv"><h3>Guided procedures</h3><p>Step-by-step repairs with warnings, tools, parts and fleet tips, tailored for apprentice, journeyman or master, and a printable hard copy.</p><img src="img/procedure.webp" alt="Guided procedure with steps and tips" loading="lazy"></div>
+   <div class="cbox glass c4 rv"><h3>Guided procedures</h3><p>Step-by-step repairs with warnings, tools, parts and fleet tips, tailored for apprentice, journeyman or master, and text you can copy out and print. The steps are illustrative.</p><img src="img/procedure.webp" alt="Guided procedure with steps and tips" loading="lazy"></div>
   </div>
  </div>
 </section>
@@ -332,8 +334,8 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
   <div class="wpts">
    <div class="glass rv"><b>Named accountability</b><span>Owners follow the work center, the routing step or the contracting role.</span></div>
    <div class="glass rv"><b>Supervisor sign-off</b><span>Only supervisors can record a completion, and the record says who signed.</span></div>
-   <div class="glass rv"><b>Shared and live</b><span>Owners, status and training sync across the crew as they change.</span></div>
-   <div class="glass rv"><b>Audit trail</b><span>Every change is logged with who made it and when.</span></div>
+   <div class="glass rv"><b>Shared and live</b><span>For signed-in users, task owners, status and training update across the crew as they change.</span></div>
+   <div class="glass rv"><b>Audit trail</b><span>Changes to shared tasks, work requests and training are logged with who made them and when.</span></div>
   </div>
  </div>
 </section>
@@ -351,14 +353,14 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 </style>
 <section class="stack" id="stack">
  <div class="wrap">
-  <div class="sec-h rv"><h2>Plugs into the Navy maintenance stack.</h2><p>Locker reads and writes through the systems of record instead of replacing them, over MCP, REST/OData or batch exchange, with every write approved by a named person.</p></div>
+  <div class="sec-h rv"><h2>Designed to plug into the Navy maintenance stack.</h2><p>Locker is meant to read and write through the systems of record instead of replacing them, over MCP, REST/OData or batch exchange, with every write approved by a named person. No Navy system is connected today.</p></div>
   <div class="tiers">
    <div class="glass rv"><h3>Ship level</h3><span>Ships' 3-M</span><span>OMMS-NG / SNAP</span><span>CSMP</span><span>SKED</span><span>VSB</span><span>OARS</span></div>
    <div class="glass rv"><h3>Planning and execution</h3><span>RMAIS</span><span>NMD</span><span>NMMES</span><span>SMIP</span></div>
    <div class="glass rv"><h3>Alterations and modernization</h3><span>NDE</span><span>NDE-NM</span><span>AMPS</span><span>ILS Cert</span><span>CDMD-OA</span><span>TAMS</span></div>
    <div class="glass rv"><h3>Readiness and cost</h3><span>MFOM → DRRS-N</span><span>CASREP</span><span>PMSMIS</span><span>Master Job Catalog</span><span>VAMOSC</span></div>
   </div>
-  <div class="via rv"><b class="glass">Live MCP server for agents</b><b class="glass">REST API</b><b class="glass">Postgres with row-level security</b><b class="glass">Every change audited</b><b class="glass">Batch upline when disconnected</b></div>
+  <div class="via rv"><b class="glass">Live MCP server for agents</b><b class="glass">REST API</b><b class="glass">Postgres with row-level security</b><b class="glass">Audit log on shared records</b><b class="glass">Planned: batch upline when disconnected</b></div>
   <p class="src" style="margin-top:12px">The prototype API runs at <span style="font-family:ui-monospace,monospace">api-production-c060a1dc.up.railway.app</span> (REST under /api/v1, MCP at /mcp) and acts only as the signed-in user. Production targets CAC/PKI identity and accredited hosting.</p>
   <p class="src" style="margin-top:16px">Connections to Navy systems are simulated in the prototype. System names and roles change over time; confirm against NAVSEA and TYCOM guidance.</p>
  </div>
@@ -399,20 +401,16 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 .egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
 .egrid div{padding:26px;border-radius:24px}
 .egrid b{display:block;font-family:var(--hd);font-stretch:112%;font-size:26px;margin-bottom:8px}
-.egrid p{margin:0;color:var(--mute);font-size:15.5px}
-.links3{display:flex;align-items:center;gap:0;margin:28px 0 0}
-.links3 span{flex:1;height:2px;background:linear-gradient(90deg,var(--kelp),var(--sea));opacity:.5}
-.links3 i{font-style:normal;padding:8px 16px;border-radius:999px;font-size:14px;white-space:nowrap}
-@media(max-width:700px){.links3{flex-wrap:wrap;gap:8px}.links3 span{display:none}}
-</style>
-<section class="edge">
+.egrid ul{margin:0;padding-left:18px;color:var(--mute);font-size:15.5px}
+.egrid li+li{margin-top:6px}
+@media(max-width:700px){</style>
+<section class="edge" id="status">
  <div class="wrap">
-  <div class="sec-h rv"><h2>Connected, degraded or dark. It still works.</h2><p>The model, the knowledge base and the twin run on the ship's edge node. Work captured offline syncs when a link returns.</p></div>
-  <div class="links3 rv"><i class="glass">Connected · full sync</i><span></span><i class="glass">Low bandwidth · compressed deltas</i><span></span><i class="glass">Disconnected · store and forward</i></div>
-  <div class="egrid" style="margin-top:28px">
-   <div class="glass rv"><b>On-device model</b><p>Answers with sources on rugged tablets and shipboard servers, with no reachback needed.</p></div>
-   <div class="glass rv"><b>Fleet learning</b><p>Debriefs and verified tips flow back to the enterprise and out to sister ships.</p></div>
-   <div class="glass rv"><b>Release fast</b><p>Two-week updates to the associate and knowledge packs over the same sync channel.</p></div>
+  <div class="sec-h rv"><h2>Designed to work connected, degraded or dark.</h2><p>Ships lose their link, so Locker is planned to run on the ship's edge node and sync when the link returns. Here is how much of that exists now.</p></div>
+  <div class="egrid">
+   <div class="glass rv"><b>Works today</b><ul><li>3D twin with a compartment for each ticket</li><li>Action queue, training checks and guided procedures</li><li>Task owners, status and training shared between signed-in users</li><li>REST API and MCP server over the sample database</li></ul></div>
+   <div class="glass rv"><b>Simulated today</b><ul><li>The associate's answers, which follow scripted rules</li><li>Document reading and indexing</li><li>Sensor telemetry and software patching</li><li>Lost links, offline queue and fleet sync</li><li>Connections to Navy systems</li></ul></div>
+   <div class="glass rv"><b>Planned</b><ul><li>A language model on the ship's own hardware, with answers that cite their sources</li><li>Reading real manuals, logs and photographed pages</li><li>Store and forward sync over weak or broken links</li><li>Verified fleet tips shared with sister ships and unmanned craft</li></ul></div>
   </div>
  </div>
 </section>
@@ -434,17 +432,17 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--gl);padding-top:20px;fo
 <section class="cta" id="contact">
  <div class="wrap rv">
   <h2>See your fleet the way Locker does.</h2>
-  <p>Open the working prototype: the digital twin with its ticket rooms, the action queue, training, the associate, condition monitoring, contracts and cyber, with sample data.</p>
+  <p>Open the prototype: the digital twin with its ticket rooms, the action queue, training, the associate, condition monitoring, contracts and cyber, all with sample data.</p>
   <a class="btn pri" href="app/">Open the prototype</a>
  </div>
 </section>
 <footer>
  <div class="wrap">
-  <div><a class="logo" href="#top"><span><b style="font-family:Cinzel,serif;font-size:21px;color:#fff"><span style="color:var(--kelp)">Cthulhu</span> Locker</b></span></a><p style="margin:12px 0 0">The maintenance and decision layer for complex systems.</p><p style="margin:6px 0 0">cthulhu.locker</p></div>
+  <div><a class="logo" href="#top"><span><b style="font-family:Cinzel,serif;font-size:21px;color:#fff"><span style="color:var(--kelp)">Cthulhu</span> Locker</b></span></a><p style="margin:12px 0 0">A maintenance and decision layer for complex systems, in development.</p><p style="margin:6px 0 0">cthulhu.locker</p></div>
   <div><h4>Platform</h4><a href="#platform">How it works</a><a href="#twin">Digital twin</a><a href="#security">Security</a></div>
   <div><h4>Sectors</h4><a href="#sectors">Naval</a><a href="#sectors">Aerospace</a><a href="#sectors">Space bases</a><a href="#sectors">Infrastructure</a></div>
   <div><h4>Company</h4><a href="#case">Case study</a><a href="#contact">Contact</a></div>
-  <p class="fine">Prototype. Ships, sensors, parts, vendors and contracts shown in the product are sample data; carrier facts are from public reporting. Unclassified.</p>
+  <p class="fine">Prototype. No language model is connected yet; answers are scripted, and document reading and fleet sync are simulated. Ships, sensors, parts, vendors and contracts shown in the product are sample data; carrier facts are from public reporting. Unclassified.</p>
  </div>
 </footer>
 
@@ -475,7 +473,7 @@ const imgs=[...document.querySelectorAll('#screen img')],stag=$('#stag'),names=[
 const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=+e.target.dataset.img;document.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s===e.target));imgs.forEach((im,j)=>im.classList.toggle('on',j===i));stag.textContent=names[i]}}),{rootMargin:'-45% 0px -45% 0px'});
 document.querySelectorAll('.step').forEach(s=>sio.observe(s));document.querySelector('.step').classList.add('on');
 /* twin tabs */
-const TV=[['Physical','twin_overview','Shipyard twin','The carrier in the graving dock with live markers on every key system.'],['Cutaway','twin_cut','Deck levels','Slice the hull and step through decks; each level lists its systems and their health.'],['X-ray','twin_xray','Inside the hull','Compartments, piping and cable runs, colored by system health.'],['Thermal and stress','twin_thermal','Heat and load','Stress concentrations and hot equipment from the structural and sensor models.'],['Logistics flow','twin_logistics','Material in motion','Parts moving from warehouse to dock, pier to ship, and data from test basin to tower.'],['Flight deck','twin_deck','Walk the deck','First-person tour stops from the flight deck to the dry dock floor.']];
+const TV=[['Physical','twin_overview','Shipyard twin','The carrier in the graving dock with markers on key systems.'],['Cutaway','twin_cut','Deck levels','Slice the hull and step through decks; each level lists its systems and their health.'],['X-ray','twin_xray','Inside the hull','Compartments, piping and cable runs, colored by system health.'],['Thermal and stress','twin_thermal','Heat and load','Illustrative stress concentrations and hot equipment, drawn from sample data.'],['Logistics flow','twin_logistics','Material in motion','Parts moving from warehouse to dock, pier to ship, and data from test basin to tower.'],['Flight deck','twin_deck','Walk the deck','First-person tour stops from the flight deck to the dry dock floor.']];
 $('#view').innerHTML=TV.map((t,i)=>`<img src="img/${t[1]}.webp" alt="Digital twin, ${t[0]} view" ${i?'loading="lazy"':''} class="${i?'':'on'}">`).join('')+`<div class="cap glass" id="cap"></div>`;
 $('#tabs').innerHTML=TV.map((t,i)=>`<button role="tab" aria-selected="${!i}" class="${i?'':'on'}" data-i="${i}">${t[0]}</button>`).join('');
 const setTab=i=>{document.querySelectorAll('#tabs button').forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-selected',i===j)});document.querySelectorAll('#view img').forEach((im,j)=>im.classList.toggle('on',i===j));$('#cap').innerHTML=`<b>${TV[i][2]}</b><span>${TV[i][3]}</span>`};
@@ -500,7 +498,7 @@ $('#rail').querySelectorAll('.rv').forEach(el=>io.observe(el));
 const rail=$('#rail');const go=d=>rail.scrollBy({left:d*Math.min(420,rail.clientWidth*.85),behavior:reduce?'auto':'smooth'});
 $('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
 rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});rail.tabIndex=0;
-/* live sparkline */
+/* simulated sparkline */
 const sp=$('#spark');let pts=Array.from({length:60},(_,i)=>52+i*.45+Math.sin(i*.7)*2.5);
 const draw=()=>{const y=v=>120-(v-40)/50*120;sp.innerHTML=`<line x1="0" x2="600" y1="${y(85)}" y2="${y(85)}" stroke="#ff6b6b" stroke-dasharray="6 6" opacity=".7"/><line x1="0" x2="600" y1="${y(78)}" y2="${y(78)}" stroke="#e9bf55" stroke-dasharray="6 6" opacity=".7"/><polyline fill="none" stroke="#2fd08a" stroke-width="2.5" points="${pts.map((v,i)=>`${i*10},${y(v)}`).join(' ')}"/><circle cx="590" cy="${y(pts[59])}" r="5" fill="#2fd08a"/><text x="8" y="${y(78)-6}" fill="#e9bf55" font-size="13">warning</text>`};
 draw();if(!reduce)setInterval(()=>{let n=pts[59]+.42+(Math.random()-.5)*2.2;if(n>80)n=58;pts=[...pts.slice(1),n];draw()},900);
