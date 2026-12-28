@@ -117,6 +117,18 @@
     const painted = std({ vertexColors: true, roughness: .62, metalness: .25, side: T.DoubleSide });
     const metal = std({ vertexColors: true, roughness: .34, metalness: .8 });
     const lamp = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    // Wear in world space, so it never tiles and needs no UVs: `grime` adds rust weeps and salt streaks that
+    // run down vertical steel and a mottled tone; `nonskid` adds coating grain, tyre-polished bands and stains
+    // to the flight deck at a scale the 4K deck texture cannot hold up close.
+    const wearShader = (kind, prev) => sh => {
+      if (prev) prev(sh);
+      sh.vertexShader = 'varying vec3 vWw;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\n vWw = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;\n#else\n vWw = (modelMatrix * vec4(transformed, 1.)).xyz;\n#endif');
+      const body = kind === 'grime'
+        ? '{ vec3 w = vWw; float t = vn(w.xz * .35 + w.y * .05) * .55 + vn(vec2(w.x + w.z, w.y) * 1.7) * .45; float run = smoothstep(.62, .9, vn(vec2((w.x - w.z) * 1.3, w.y * .09))) * smoothstep(.55, .75, vn(vec2((w.x + w.z) * .21, 3.))); diffuseColor.rgb *= mix(.86, 1.06, t); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.82, .66, .52), run * .55); }'
+        : '{ vec2 w = vWw.xz; float g = vn(w * 9.) * .5 + vn(w * 31.) * .5; float b = vn(vec2(w.x * .05, w.y * .9)); float st = smoothstep(.68, .84, vn(w * .23 + 5.)); diffuseColor.rgb *= mix(.9, 1.08, g) * mix(1., .78, st) * mix(.95, 1.07, smoothstep(.4, .8, b)); }';
+      sh.fragmentShader = 'varying vec3 vWw;\n' + NOISE + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + body);
+    };
+    painted.onBeforeCompile = wearShader('grime'); metal.onBeforeCompile = wearShader('grime');
 
     /* ---------------------------------------------------------- lights */
     const hemi = new T.HemisphereLight('#8fc0cc', '#0d1c20', .6), rim = new T.DirectionalLight('#ffb98a', 1.3), key = new T.DirectionalLight('#9fd0dc', .5);
@@ -221,7 +233,7 @@
     });
     const top = new T.ShapeGeometry(new T.Shape(DECK.map(p => new T.Vector2(p[0], p[1])))); top.rotateX(Math.PI / 2);
     { const P = top.attributes.position, uv = top.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, (P.getX(i) + 175) / 350, 1 - (P.getZ(i) + 50) / 100); const N = top.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0) }
-    const topM = new T.Mesh(top, std({ map: deckTex, roughness: .92, metalness: 0, side: T.BackSide })); topM.position.y = 20; topM.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=-normalize(vNormal);vec3 geometryNormal=normal;') }; outside.add(topM);
+    const topM = new T.Mesh(top, std({ map: deckTex, roughness: .92, metalness: 0, side: T.BackSide })); topM.position.y = 20; topM.material.onBeforeCompile = wearShader('nonskid', s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=-normalize(vNormal);vec3 geometryNormal=normal;') }); outside.add(topM);
 
     const S = Batch(T), D = Batch(T), G = Batch(T); // structure, detail, lamps
     const zEdge = (x, side) => { let best = 0; DECK.forEach((p, i) => { const q = DECK[(i + 1) % DECK.length]; if (Math.abs(q[0] - p[0]) < .01) return; if ((x - p[0]) * (x - q[0]) <= 0) { const z = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); if (z * side > 0) best = Math.max(best, Math.abs(z)) } }); return best };
@@ -253,7 +265,11 @@
     const radar = new T.Mesh(new T.BoxGeometry(7, 1.5, .5), std({ color: '#4f5b60', roughness: .5, metalness: .4 })); radar.position.set(-43, 68, 31); outside.add(radar);
     { const t = tex(256, 160, (g, w, h) => { g.font = '900 170px Archivo,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('78', w / 2, h / 2 + 8) }); for (const [z, r] of [[26.4, Math.PI], [35.6, 0]]) { const m = new T.Mesh(new T.PlaneGeometry(8, 5), new T.MeshBasicMaterial({ map: t, transparent: true, color: '#cfe0dc' })); m.position.set(-47, 25.6, z + (r ? -.06 : .06)); m.rotation.y = r; outside.add(m) } }
     // jet blast deflectors, arresting wires
-    for (const [x, z, r] of [[57, -4.6, 0], [57, 8, 0], [-62, -37, .1]]) { S.box(.35, 5, 9, '#6a767b', x, 21.7, z, 0, r, .8); D.box(2.6, .2, 8, '#3a4449', x - 1.6, 20.9, z, 0, r, -.5); for (const k of [-3, 0, 3]) D.box(.4, 5, .12, '#2c3539', x + .04, 21.7, z + k, 0, r, .8) }
+    // jet blast deflectors: an instanced set of their own (hinge at the local origin, panel leaning aft) so the
+    // Blender model can replace the plain slabs
+    const JBDS = [[57, -4.6, 0], [57, 8, 0], [-62, -37, .1]];
+    const jbdGeo = (() => { const B = Batch(T); B.box(.35, 5, 9, '#6a767b', -1.8, 1.7, 0, 0, 0, .8); B.box(2.6, .2, 8, '#3a4449', -3.4, .9, 0, 0, 0, -.5); for (const k of [-3, 0, 3]) B.box(.4, 5, .12, '#2c3539', -1.76, 1.7, k, 0, 0, .8); return B.geo() })();
+    const jbdSet = (() => { const m = new T.InstancedMesh(jbdGeo, painted, JBDS.length), o = new T.Object3D(); JBDS.forEach(([x, z, r], i) => { o.position.set(x + 1.8 * Math.cos(r), 20, z - 1.8 * Math.sin(r)); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; outside.add(m); return m })();
     for (let i = 0; i < 3; i++) { const x = -128 + i * 13, z = -6 - (x + 166) * .17; S.cyl(.09, .09, 24, '#c2c8c6', x, 20.14, z, Math.PI / 2, 0, -.17 * 1, 6) }
 
     /* ---------------------------------------------------------- aircraft (generic) */
@@ -283,7 +299,10 @@
       hangar.userData.blob = (parent, list, sx, sz) => { const g = new T.PlaneGeometry(sx, sz); g.rotateX(-Math.PI / 2); const m = new T.InstancedMesh(g, mt, list.length), o = new T.Object3D(); list.forEach(([x, y, z, r], i) => { o.position.set(x, y + .04, z); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; parent.add(m) };
     }
     const blob = hangar.userData.blob; blob(outside, deckF.concat(deckO), 19, 9); blob(outside, [[-45, 20, 31, 0]], 40, 17);
-    for (const [x, z, r] of [[-62, 20, .3], [66, 19, .5], [34, 14, 0], [-30, 21, .1]]) { D.box(3.6, .9, 1.9, '#c79a28', x, 20.8, z, 0, r); D.box(1, .7, 1.5, '#22292c', x - .9, 21.5, z, 0, r); for (const k of [-1.1, 1.1]) D.cyl(.42, .42, 2.1, '#101314', x + k * Math.cos(r), 20.42, z - k * Math.sin(r), Math.PI / 2, 0, -r) }
+    // tow tractors: their own instanced set (not part of the detail batch) so the Blender model can take over
+    const TUGS = [[-62, 20, .3], [66, 19, .5], [34, 14, 0], [-30, 21, .1]];
+    const tugGeo = (() => { const B = Batch(T); B.box(3.6, .9, 1.9, '#c79a28', 0, .8, 0); B.box(1, .7, 1.5, '#22292c', -.9, 1.5, 0); for (const k of [-1.1, 1.1]) B.cyl(.42, .42, 2.1, '#101314', k, .42, 0, Math.PI / 2); return B.geo() })();
+    const tugSet = (() => { const m = new T.InstancedMesh(tugGeo, painted, TUGS.length), o = new T.Object3D(); TUGS.forEach(([x, z, r], i) => { o.position.set(x, 20, z); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; outside.add(m); return m })();
 
     /* ---------------------------------------------------------- crew */
     const manGeo = (() => { const B = Batch(T); for (const s of [-1, 1]) { B.cyl(.1, .085, .82, '#1c2733', 0, .41, s * .11, 0, 0, 0, 8); B.cyl(.06, .055, .6, '#fff', .06, 1.14, s * .27, 0, 0, -.25, 8); B.box(.28, .1, .13, '#0c0f11', .04, .05, s * .11) } B.cyl(.21, .17, .66, '#fff', 0, 1.13, 0, 0, 0, 0, 12); B.add(new T.SphereGeometry(.125, 12, 10), '#b98d70', .01, 1.6, 0); B.add(new T.SphereGeometry(.15, 12, 8, 0, 7, 0, 1.7), '#fff', -.01, 1.63, 0); return B.geo() })();
@@ -450,6 +469,8 @@
         const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mat = mesh.material;
         mat.side = T.FrontSide; mat.envMapIntensity = .85; ['map', 'roughnessMap', 'aoMap'].forEach(k => { if (mat[k]) mat[k].anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()) });
         res({ geo, mat }) }, undefined, rej));
+      get('blast_deflector').then(k => { jbdSet.geometry = k.geo; jbdSet.material = k.mat; jbdGeo.dispose() }).catch(e => console.warn('[journey] blast deflector not loaded', e));
+      get('tow_tractor').then(k => { tugSet.geometry = k.geo; tugSet.material = k.mat; tugGeo.dispose() }).catch(e => console.warn('[journey] tow tractor not loaded', e));
       Promise.all([get('strike_fighter'), get('strike_fighter_folded')]).then(([open, fold]) => {
         JETSETS.forEach(({ m, folded }) => { const k = folded ? fold : open; m.geometry = k.geo; m.material = k.mat });
         JO.dispose(); JF.dispose();
