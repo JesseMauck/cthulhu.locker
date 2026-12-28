@@ -368,7 +368,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 </section>
 <style>
 .case{padding:clamp(80px,10vw,150px) 0;position:relative;overflow:hidden}
-.case .bg2{position:absolute;inset:0;background:url(img/twin_island.webp) center/cover;opacity:.18;filter:saturate(.6)}
+.case .bg2{position:absolute;inset:0;background:url(img/twin_island.webp?v=2) center/cover;opacity:.18;filter:saturate(.6)}
 .case .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,5vw,64px);align-items:center}
 @media(max-width:900px){.case .wrap{grid-template-columns:minmax(0,1fr)}}
 .case h2{font-size:clamp(36px,4.6vw,66px)}
@@ -418,7 +418,7 @@ nav.links a:hover,nav.links a.on{color:var(--ink);background:rgba(255,255,255,.0
 
 <style>
 .cta{padding:clamp(90px,12vw,170px) 0;text-align:center;position:relative;overflow:hidden}
-.cta::before{content:"";position:absolute;inset:0;background:url(img/twin_cut.webp) center/cover;opacity:.22}
+.cta::before{content:"";position:absolute;inset:0;background:url(img/twin_cut.webp?v=2) center/cover;opacity:.22}
 .cta::after{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,transparent,var(--abyss))}
 .cta .wrap{position:relative;z-index:1}
 .cta h2{font-size:clamp(40px,7vw,104px);max-width:14ch;margin:0 auto}
@@ -476,7 +476,7 @@ const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const
 document.querySelectorAll('.step').forEach(s=>sio.observe(s));document.querySelector('.step').classList.add('on');
 /* twin tabs */
 const TV=[['Physical','twin_overview','Shipyard twin','The carrier in the graving dock with markers on key systems.'],['Cutaway','twin_cut','Deck levels','Slice the hull and step through decks; each level lists its systems and their health.'],['X-ray','twin_xray','Inside the hull','Compartments, piping and cable runs, colored by system health.'],['Thermal and stress','twin_thermal','Heat and load','Illustrative stress concentrations and hot equipment, drawn from sample data.'],['Logistics flow','twin_logistics','Material in motion','Parts moving from warehouse to dock, pier to ship, and data from test basin to tower.'],['Flight deck','twin_deck','Walk the deck','First-person tour stops from the flight deck to the dry dock floor.']];
-$('#view').innerHTML=TV.map((t,i)=>`<img src="img/${t[1]}.webp" alt="Digital twin, ${t[0]} view" ${i?'loading="lazy"':''} class="${i?'':'on'}">`).join('')+`<div class="cap glass" id="cap"></div>`;
+$('#view').innerHTML=TV.map((t,i)=>`<img src="img/${t[1]}.webp?v=2" alt="Digital twin, ${t[0]} view" ${i?'loading="lazy"':''} class="${i?'':'on'}">`).join('')+`<div class="cap glass" id="cap"></div>`;
 $('#tabs').innerHTML=TV.map((t,i)=>`<button role="tab" aria-selected="${!i}" class="${i?'':'on'}" data-i="${i}">${t[0]}</button>`).join('');
 const setTab=i=>{document.querySelectorAll('#tabs button').forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-selected',i===j)});document.querySelectorAll('#view img').forEach((im,j)=>im.classList.toggle('on',i===j));$('#cap').innerHTML=`<b>${TV[i][2]}</b><span>${TV[i][3]}</span>`};
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTab(+b.dataset.i);clearInterval(auto)}});setTab(0);
