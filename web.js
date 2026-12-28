@@ -5,7 +5,7 @@ import { join, normalize, extname, sep } from 'node:path';
 
 const ROOT = new URL('.', import.meta.url).pathname;
 const MOUNTS = [['/app', join(ROOT, 'app')], ['', join(ROOT, 'site')]];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain', '.glb': 'model/gltf-binary' };
 const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',

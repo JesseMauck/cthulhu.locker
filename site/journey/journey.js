@@ -102,7 +102,7 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
 
-  function create({ canvas, small = false, onLost }) {
+  function create({ canvas, small = false, onLost, models = 'app/models/' }) {
     const T = window.THREE;
     const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
@@ -188,7 +188,18 @@
     const shellTex = tex(1024, 512, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * .05})`; g.fillRect(rnd() * w, rnd() * h, 4, 2) } g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.5; for (let x = 0; x < w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke() } for (let y = 0; y < h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke() } for (let i = 0; i < 70; i++) { const x = rnd() * w, y = rnd() * h * .8, l = 20 + rnd() * 120, a = g.createLinearGradient(0, y, 0, y + l); a.addColorStop(0, 'rgba(96,52,28,.34)'); a.addColorStop(1, 'rgba(96,52,28,0)'); g.fillStyle = a; g.fillRect(x, y, 1 + rnd() * 3, l) } }, [1, 1]);
     const hullGeo = loft(T, xs, ringAt, y => y > .795 ? '#6d797e' : y > -.705 ? '#111518' : '#5b201c', (xa, xb, ya, yb, z) => !(z > 0 && xa >= DOOR.x0 - .01 && xb <= DOOR.x1 + .01 && Math.min(ya, yb) >= 7.5 && Math.max(ya, yb) <= 15.7));
     { const P = hullGeo.attributes.position, uv = []; for (let i = 0; i < P.count; i++) uv.push(P.getX(i) / 32, P.getY(i) / 16); hullGeo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)) }
-    ship.add(new T.Mesh(hullGeo, std({ vertexColors: true, map: shellTex, roughness: .58, metalness: .3, side: T.DoubleSide })));
+    // Plate seams and weld beads as a bump map, and a roughness map where rust weeps and salt streaks run
+    // matte down the side: same 32 m x 16 m tile as the colour, so seams line up with the painted panel lines.
+    const shellBump = tex(1024, 512, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 26000; i++) { const v = 110 + rnd() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v},.25)`; g.fillRect(rnd() * w, rnd() * h, 2, 2) }
+      const seam = (x0, y0, x1, y1) => { g.lineCap = 'round'; g.strokeStyle = 'rgba(40,40,40,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = 'rgba(220,220,220,.85)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0 - 1.5); g.lineTo(x1, y1 - 1.5); g.stroke() };
+      for (let x = 0; x <= w; x += 128) seam(x, 0, x, h); for (let y = 0; y <= h; y += 64) seam(0, y, w, y);
+      for (let x = 32; x < w; x += 64) for (let y = 0; y < h; y += 64) { g.fillStyle = 'rgba(150,150,150,.5)'; g.fillRect(x, y + 2, 3, 60) } // internal stiffener lines show faintly through the plate
+    }, [1, 1]); shellBump.encoding = T.LinearEncoding;
+    const shellRough = tex(512, 256, (g, w, h) => { g.fillStyle = '#8f8f8f'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 90; i++) { const x = rnd() * w, y = rnd() * h * .7, l = 20 + rnd() * 90, a = g.createLinearGradient(0, y, 0, y + l), v = rnd() > .5 ? 235 : 70; a.addColorStop(0, `rgba(${v},${v},${v},.55)`); a.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = a; g.fillRect(x, y, 1 + rnd() * 4, l) }
+    }, [1, 1]); shellRough.encoding = T.LinearEncoding;
+    ship.add(new T.Mesh(hullGeo, std({ vertexColors: true, map: shellTex, bumpMap: shellBump, bumpScale: .045, roughnessMap: shellRough, roughness: .66, metalness: .3, side: T.DoubleSide })));
     { const pts = ringAt(-166); const sh = new T.Shape(pts.map(([y, z]) => new T.Vector2(z, y))), g = new T.ShapeGeometry(sh); g.rotateY(-Math.PI / 2); const c = Batch(T); c.add(g, '#4c1b18', -166, 0, 0); ship.add(new T.Mesh(c.geo(), painted)) }
 
     /* ---------------------------------------------------------- flight deck */
@@ -262,7 +273,8 @@
       }
       B.box(.12, 1.4, .12, '#c8ced0', 5, .85, 0); B.cyl(.3, .3, .34, '#14181a', 5, .3, 0, Math.PI / 2); return B.geo();
     };
-    const jets = (parent, geo, list) => { const m = new T.InstancedMesh(geo, painted, list.length), o = new T.Object3D(); list.forEach(([x, y, z, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; parent.add(m); return m };
+    const JETSETS = []; // every instanced jet set, so the Blender-built models can replace the procedural shape
+    const jets = (parent, geo, list) => { const m = new T.InstancedMesh(geo, painted, list.length), o = new T.Object3D(); JETSETS.push({ m, folded: geo === JF }); list.forEach(([x, y, z, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; parent.add(m); return m };
     const JO = jetGeo(false), JF = jetGeo(true);
     const deckF = [[-122, 23, -2.3], [-108, 24, -2.3], [-94, 24.5, -2.3], [-80, 25, -2.3], [-8, 25, -2.2], [6, 26, -2.2], [20, 27, -2.2], [80, 27, 2.6], [94, 27, 2.6], [108, 25, 2.6], [120, 22, 2.6], [-152, 21, 1.5], [-140, 21, 1.6], [24, 13, 2.8]].map(([x, z, r]) => [x, 20, z, r]), deckO = [[74, 20, -4.6, .02], [73, 20, 8, 0], [-26, 20, -33.5, .1]];
     jets(outside, JF, deckF); jets(outside, JO, deckO);
@@ -426,6 +438,23 @@
       for (let k = 0; k < 12; k++) pt(-52 + k * 1.7, 42.3, 26.2, '#ffcf90', 2.2);
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('sz', new T.Float32BufferAttribute(s, 1));
       const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...U, px: snow.material.uniforms.px, map: { value: glowT }, vh: { value: 800 } }, vertexShader: 'attribute vec3 color;attribute float sz;uniform float vh,px,dawn;varying vec3 vC;void main(){vC=color*(1.-dawn*.45);vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=max(3.*px,sz*vh*projectionMatrix[1][1]*.5/-m.z);gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform sampler2D map;varying vec3 vC;void main(){gl_FragColor=vec4(vC*texture2D(map,gl_PointCoord).a,1.);}' })); m.frustumCulled = false; outside.add(m); outside.userData.lights = m }
+
+    /* ---------------------------------------------------------- Blender-built aircraft
+     * tools/blender/build_assets.py makes a generic strike fighter (spread and folded) with baked ambient
+     * occlusion and weathering. When the loader and files are there, they replace the procedural jets in
+     * place: same origin on the deck, nose toward +X. Without them the procedural jets stay. */
+    if (T.GLTFLoader) {
+      const ld = new T.GLTFLoader(), get = n => new Promise((res, rej) => ld.load(models + n + '.glb?v=1', g => {
+        let mesh = null; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o });
+        if (!mesh) return rej(new Error('no mesh in ' + n));
+        const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mat = mesh.material;
+        mat.side = T.FrontSide; mat.envMapIntensity = .85; ['map', 'roughnessMap', 'aoMap'].forEach(k => { if (mat[k]) mat[k].anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()) });
+        res({ geo, mat }) }, undefined, rej));
+      Promise.all([get('strike_fighter'), get('strike_fighter_folded')]).then(([open, fold]) => {
+        JETSETS.forEach(({ m, folded }) => { const k = folded ? fold : open; m.geometry = k.geo; m.material = k.mat });
+        JO.dispose(); JF.dispose();
+      }).catch(e => console.warn('[journey] detail aircraft not loaded; procedural jets kept', e));
+    }
 
     /* ---------------------------------------------------------- one frame */
     const st = { p: [0, 0, 0], t: [0, 0, 0], fov: 40 }, look = new T.Vector3(), v = new T.Vector3(), air = new T.Color(), sea1 = new T.Color('#04272d').convertSRGBToLinear(), sea2 = new T.Color('#021216').convertSRGBToLinear();
