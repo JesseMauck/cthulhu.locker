@@ -96,12 +96,30 @@ unused objects).
 
 ## Left as placeholders (low confidence or not upgraded)
 
-- Mast, radar faces, antennas and dome on the island: unchanged on purpose. No sensor or
-  weapon detail is modelled.
-- Aircraft, tugs, jet blast deflectors, point-defence mounts and arresting wires: unchanged.
+- Radar faces, antennas and dome on the island: unchanged on purpose. No sensor or
+  weapon detail is modelled. The mast is now a generic Blender lattice (see below).
+- Point-defence mounts and arresting wires: unchanged.
 - Sponsons, elevator platforms and hangar interior: unchanged.
 - Hull draft marks and port shapes that were painted in the old hull canvas are gone; the hull
   now shows plate seams instead. Draft marks could come back as decals.
 - Tie-down grid spacing (3.05 m) and the island door, ladder, rail and light positions are
   representative, not from drawings.
-- Shipyard, dry dock, cranes and other yard assets: unchanged.
+- Shipyard cranes and other yard assets: unchanged apart from the yard concrete (see below).
+
+## Blender pass (December 28)
+
+Built with Blender 5.3 (the `bpy` Python module, Cycles on CPU). Scripts are in `tools/blender/`.
+
+- `build_assets.py` builds generic, unmarked models with baked ambient occlusion and procedural wear
+  (chipped paint, grime, scuffs) into `app/models/`: a strike fighter (spread and folded wings), a tow
+  tractor, a jet blast deflector and a lattice mast. None is a real type; no markings or numbers.
+- App twin: aircraft, tugs, blast deflectors and mast swap to these models once loaded (the old proxies
+  stay if loading fails). Yard concrete has slab joints, aggregate, oil stains, patches and cracks. Labels
+  that overlap a nearer one collapse to their ring. Tour cameras were re-aimed so nothing blocks the ship.
+- Website 3D journey: same models; hull gets weld seams, rust weeps and salt streaks; the deck gets
+  grain, scuffs and stains up close. Journey stills and the homepage twin screenshots were re-captured.
+- `render_deck.py` renders the deck's pictures: slide 14 pier and carrier (hull number removed), slide 32
+  uncrewed vessel cooling cutaway, slide 1 generic submarine cutaway. Outputs go to the project's
+  `SBIR-submission/deck-assets/blender/`.
+- Low confidence: model proportions are generic, not measured. Everything was checked only in headless
+  browsers (SwiftShader), not on a real GPU or phone.
