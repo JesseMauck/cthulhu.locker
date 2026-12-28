@@ -2041,7 +2041,7 @@ function buildTwin(){
  if(window.TwinHD?.install){const st=document.createElement('div');st.className='twhdst';st.setAttribute('role','status');host.parentElement.append(st);
   const lines={edge:DK,land:[[-166,-6],[40,-41]],landEdges:[[[-166,4],[40,-31]],[[-166,-16],[30,-50]]],boxes:[[[8,23],[30,23],[30,35],[8,35]],[[40,25],[62,25],[62,37],[40,37]],[[-112,-42],[-92,-42],[-92,-30],[-112,-30]]],
    cats:[[[62,-5],[170,-3]],[[62,8],[164,8]],[[-30,-36],[40,-27]],[[-50,-28],[30,-17]]],wires:[0,1,2].map(i=>{const x=-128+i*13,z=-6-(x+166)*.17;return [[x-2,z+11],[x+2,z-11]]}),number:[150,0]};
-  setTimeout(()=>TwinHD.install({R,sc,cam,ctl,host,DK,DY,sun,sunDir,skyMesh,hemi,fill,deck,dgeo,isl,islMat,winMat:winM,hull,cw,lr,orig,keys,fmats,lines,islBox:[-60,-30,26.5,35.5],models:{jets:JETS,tugs:TUGS,jbds:JBDS,mast,radar,mastParts:MASTP},
+  setTimeout(()=>TwinHD.install({R,sc,cam,ctl,host,DK,DY,sun,sunDir,skyMesh,hemi,fill,deck,dgeo,isl,islMat,winMat:winM,hull,cw,lr,orig,keys,fmats,lines,islBox:[-60,-30,26.5,35.5],models:{jets:JETS,tugs:TUGS,jbds:JBDS,mast,radar,mastParts:MASTP},yard:[conc,dockConc,wet],
    mode:()=>TW.mode,setMode:m=>{setMode(m);twinHud()},onWalk:on=>{if(on)showRoom(null);twinHud()},api:{fly,goWp},shadowReset:()=>{shExt=0},status:m=>{st.textContent=m;st.classList.add('on');clearTimeout(st._t);st._t=setTimeout(()=>st.classList.remove('on'),2600)}})
    .catch(e=>{console.error('[HD] upgrade failed, basic twin kept',e);st.textContent='HD view unavailable on this device; showing the standard twin.'}),60)}
  return {fly,goWp,setMode,labels,showLevel,LV,showRoom,rooms:ROOMS,out};

@@ -146,6 +146,34 @@
     return bake(T, R, N, { h, alb, rough, metal, ao }, { name: 'paint_steel', normalStrength: 9 });
   }
 
+  /* ---- PBR set 4: shipyard concrete. One tile holds 4 x 4 cast slabs with saw-cut joints, exposed
+   * aggregate, tyre tracks, oil drips and patch repairs. Tiling is broken up in the shader (see yardShader). */
+  async function texConcrete(T, R, N) {
+    const n = N * N, h = new Float32Array(n), alb = new Float32Array(n * 3), rough = new Float32Array(n), ao = new Float32Array(n);
+    const grain = vnoise(N, N >> 1, N >> 1, 201), grain2 = vnoise(N, N >> 3, N >> 3, 202), tone = fbm(N, 4, 5, 211), oil = fbm(N, 8, 5, 221), patch = fbm(N, 3, 3, 231), crack = fbm(N, 12, 4, 241); await tick();
+    const slab = N / 4;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x, jx = Math.min(x % slab, slab - x % slab), jy = Math.min(y % slab, slab - y % slab), j = Math.min(jx, jy);
+      const joint = j < 1.2 ? 1 : j < 2.5 ? .4 : 0, sid = ((x / slab | 0) * 7 + (y / slab | 0) * 13) % 5;
+      const agg = Math.pow(grain[i], 4) * .6 + grain2[i] * .4, pm = sstep(.62, .66, patch[i]) * (sid === 2 ? 1 : 0);
+      const om = sstep(.7, .8, oil[i]), cr = sstep(.485, .5, crack[i]) * (1 - sstep(.5, .515, crack[i])) * .8;
+      h[i] = agg * .5 - joint * .5 - cr * .3 + pm * .06;
+      let v = .55 + (tone[i] - .5) * .12 + (agg - .35) * .1 + (sid - 2) * .012 - pm * .06;
+      v *= 1 - om * .35; v *= 1 - joint * .22 - cr * .25;
+      alb[i * 3] = sat(v * 1.02); alb[i * 3 + 1] = sat(v * .99); alb[i * 3 + 2] = sat(v * .94);
+      rough[i] = sat(.9 - om * .45 + joint * .05);
+    }
+    await tick(); const hb = blur(h, N, 2);
+    for (let i = 0; i < n; i++) ao[i] = sat(1 - Math.max(0, hb[i] - h[i]) * 2.5);
+    return bake(T, R, N, { h, alb, rough, ao }, { name: 'yard_concrete', normalStrength: 5 });
+  }
+  /* World-space macro variation so a repeating concrete tile never reads as a grid from the air. */
+  const yardShader = s => {
+    s.vertexShader = 'varying vec3 vYw;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vYw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = 'varying vec3 vYw;\nfloat yh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\nfloat yn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(yh(i),yh(i+vec2(1,0)),f.x),mix(yh(i+vec2(0,1)),yh(i+vec2(1,1)),f.x),f.y);}\n' +
+      s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 w = vYw.xz; float m = yn(w*.011)*.55 + yn(w*.043)*.3 + yn(w*.17)*.15; float st = smoothstep(.70,.86, yn(w*.021+11.)); float dr = smoothstep(.6,.9, yn(w*.006+3.)); diffuseColor.rgb *= mix(.78, 1.14, m) * (1. - st*.22) * mix(1., .86, dr); }');
+  };
+
   /* ---- PBR set 3: welded bar grating for catwalks (alpha-tested). Tile = 1 m. */
   async function texGrating(T, R, N) {
     const n = N * N, h = new Float32Array(n), alb = new Float32Array(n * 3), rough = new Float32Array(n), metal = new Float32Array(n), alpha = new Float32Array(n);
@@ -309,6 +337,13 @@
     const deckTx = await texNonSkid(T, R, N); await tick();
     const paintTx = await texPaint(T, R, N); await tick();
     const grateTx = await texGrating(T, R, Math.min(1024, N));
+    if (ctx.yard) { // shipyard concrete: keep each material's tint and tiling, swap in the PBR set and break up the repeat
+      const cTx = await texConcrete(T, R, Math.min(1024, N));
+      ctx.yard.forEach(m => { if (!m) return; const rep = m.map ? m.map.repeat.clone() : new T.Vector2(1, 1);
+        const cl = t => { const c = t.clone(); c.needsUpdate = true; c.repeat.copy(rep); return c };
+        m.map = cl(cTx.map); m.normalMap = cl(cTx.normalMap); m.normalScale = new T.Vector2(.8, .8); m.roughnessMap = cl(cTx.orm); m.onBeforeCompile = yardShader; m.needsUpdate = true });
+      await tick();
+    }
     const tile = (t, s) => { [t.map, t.normalMap, t.orm].forEach(x => x.repeat.set(1 / s, 1 / s)) };
     const pbr = (tx, o = {}) => { const m = new T.MeshStandardMaterial({ map: tx.map, normalMap: tx.normalMap, aoMap: tx.orm, roughnessMap: tx.orm, metalnessMap: tx.orm, roughness: 1, metalness: 1, aoMapIntensity: 1, envMapIntensity: 1, ...o }); m.name = o.name || tx.map.name.replace('_baseColor', ''); return m };
 
