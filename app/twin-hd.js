@@ -605,8 +605,24 @@
       }
     };
 
+    /* ---------- 10b. framing: keep the subject clear of the tour panel.
+       When the panel is open over the left of the view, the projection is shifted so the orbit target sits
+       in the middle of the free area instead of behind the panel. Eases in and out; off while walking. */
+    const panel = host.parentElement && host.parentElement.querySelector('.twwp');
+    let frameDx = 0;
+    const framingTick = (dt) => {
+      const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+      let want = 0;
+      if (panel && panel.open && !HD.walking && w > 720) { const pr = panel.getBoundingClientRect(), hr = host.getBoundingClientRect(); const cover = pr.right - hr.left; if (cover > 0 && cover < w * .45 && pr.bottom > hr.top + h * .4) want = cover / 2 }
+      const nx = frameDx + (want - frameDx) * Math.min(1, dt * 4);
+      if (Math.abs(nx - frameDx) < .25 && Math.abs(want - nx) < .25) { if (frameDx === want && (want === 0 ? !cam.view || !cam.view.enabled : cam.view && cam.view.enabled && cam.view.fullWidth === w)) return }
+      frameDx = Math.abs(want - nx) < .25 ? want : nx;
+      if (frameDx < .5) cam.clearViewOffset(); else cam.setViewOffset(w, h, -frameDx, 0, w, h);
+    };
+    HD.framing = () => frameDx;
+
     /* ---------- 11. per-frame */
-    HD.tick = (dt) => { walkTick(dt); shadowTick(); tdUpdate(); sprayTick(dt) };
+    HD.tick = (dt) => { walkTick(dt); shadowTick(); tdUpdate(); sprayTick(dt); framingTick(dt) };
 
     /* ---------- 12. glTF export of the upgraded ship */
     HD.exportGLB = async (onDone) => {
@@ -620,9 +636,42 @@
       ig.userData = { confidence: 'from-twin', note: 'Block sizes from the twin; mast, radar and window bands remain placeholders' };
       const dk = new T.Group(); dk.name = 'deck_details'; groups.deck.children.forEach(c => { if (!c.isInstancedMesh) dk.add(c.clone()) }); dk.add(HD.exportTieDowns()); root.add(dk);
       add(groups.edge, 'deck_edge_catwalks');
+      if (ctx.models) { const ac = new T.Group(); ac.name = 'aircraft_and_support_equipment'; ac.userData = { confidence: 'generic', note: 'Generic Blender-built shapes, not specific aircraft or equipment' };
+        [...ctx.models.jets, ...ctx.models.tugs].forEach(g => { const c = new T.Group(); c.position.copy(g.position); c.rotation.copy(g.rotation); g.children.forEach(k => { if (k.visible) c.add(k.clone()) }); ac.add(c) }); root.add(ac) }
       const ex = new T.GLTFExporter();
       return new Promise((res, rej) => ex.parse(root, glb => { res(glb); onDone && onDone(glb) }, { binary: true, maxTextureSize: N, onlyVisible: false, includeCustomExtensions: false }));
     };
+
+    /* ---------- 13. Blender-built detail models (tools/blender/build_assets.py -> app/models/*.glb)
+       Generic shapes with baked ambient occlusion and weathering. Loaded after the HD layer is up, so a slow
+       connection still gets the full twin; each placeholder is swapped only once its model has arrived. */
+    HD.models = {};
+    const loadModels = async () => {
+      const M = ctx.models; if (!M) return;
+      if (!T.GLTFLoader) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'; s.onload = res; s.onerror = rej; document.head.append(s) });
+      const ld = new T.GLTFLoader(), maxAniso = Math.min(8, R.capabilities.getMaxAnisotropy());
+      const get = name => new Promise((res, rej) => ld.load('models/' + name + '.glb?v=1', g => {
+        const root = g.scene; root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const m = o.material;
+          ['map', 'roughnessMap', 'aoMap'].forEach(k => { if (m[k]) m[k].anisotropy = maxAniso }); m.envMapIntensity = .9; m.side = T.FrontSide } });
+        HD.models[name] = root; res(root) }, undefined, rej));
+      const swap = (g, model) => { g.children.slice().forEach(c => { c.visible = false; c.userData.placeholder = true }); const m = model.clone(); m.userData.blender = true; g.add(m); return m };
+      const [fs, ff, tg, jb, ms] = await Promise.allSettled(['strike_fighter', 'strike_fighter_folded', 'tow_tractor', 'blast_deflector', 'lattice_mast'].map(get));
+      let n = 0;
+      if (fs.value && ff.value) M.jets.forEach(g => { swap(g, g.userData.folded ? ff.value : fs.value); n++ });
+      if (tg.value) M.tugs.forEach(g => { swap(g, tg.value); n++ });
+      if (jb.value) M.jbds.forEach(p => {
+        // the placeholder is a tilted slab centred over the hinge line; the model's hinge is its local origin
+        const g = new T.Group(); g.position.set(p.position.x + 1.6 * Math.cos(p.rotation.y), DY, p.position.z - 1.6 * Math.sin(p.rotation.y)); g.rotation.y = p.rotation.y;
+        g.add(jb.value.clone()); p.parent.add(g); p.visible = false; n++ });
+      if (ms.value && M.mast) {
+        M.mast.visible = false; (M.mastParts || []).forEach(o => o.visible = false);
+        const m = ms.value.clone(); m.position.set(M.mast.position.x, M.mast.position.y - 11, M.mast.position.z); M.mast.parent.add(m);
+        if (M.radar) M.radar.position.y = m.position.y + 22.9; // the rotating antenna sits on the mast's top platform
+        n++;
+      }
+      say(`Detail models in place (${n} objects)`);
+    };
+    HD.modelsReady = loadModels().catch(e => console.warn('[HD] detail models not loaded; placeholders kept', e));
 
     HD.groups = groups; HD.mats = { deckMat, paintIsl, paintHull, grateMat }; HD.ready = true;
     HD.onMode(TW_MODE());

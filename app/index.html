@@ -422,6 +422,7 @@ tbody tr:hover{background:rgba(19,37,42,.5)}
 .anc.yd{--c:#bfe9ff}.anc.yd .lb{display:none}.anc.yd:hover .lb,.anc.yd.sel .lb,.anc.yd:focus-visible .lb{display:block}
 .anc:hover .lb,.anc.sel .lb,.anc:focus-visible .lb{background:#03080a;border-color:var(--c)}
 .anc.sel .ring{background:var(--c)}
+.anc.cl .lb,.anc.cl .stem{visibility:hidden}.anc.cl:hover .lb,.anc.cl:focus-visible .lb,.anc.cl:hover .stem{visibility:visible}.anc.cl .ring{opacity:.75}
 .twtop{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:8px;pointer-events:none}
 .twmodes{display:flex;gap:4px;padding:4px;background:rgba(3,8,10,.78);border:1px solid var(--line);border-radius:12px;pointer-events:auto;overflow-x:auto;max-width:100%}
 .twmodes button{min-height:36px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
@@ -1474,7 +1475,7 @@ const YARD=[
  {id:'pier',n:'Fitting-out pier',p:[320,12,-132],v:'Shore power 4.2 MW',rows:[['Shore power','4.2 MW of 8 MW'],['Moored','2 modular USVs'],['Portal cranes','1 working, 1 idle'],['Staging yard','186 containers, 22 propulsion pallets']]},
  {id:'tower',n:'Digital twin tower',p:[180,66,110],v:'Live',rows:[['Twin sync','Telemetry 1.2 s behind'],['Schedule items today','38'],['Stress model','Updated 4 min ago'],['Logistics moves','17 in progress']]}
 ];
-const WPS=[['overview','Aerial overview',[230,140,250],[-30,0,0]],['deck','Flight deck',[-150,28,-6],[100,23,0]],['hangar','Hangar bay',[-95,11.5,0],[80,10,0]],['island','Island and radar',[25,72,98],[-45,45,30]],['props','Dry dock floor',[-110,-10,34],[-158,-7,6]],['pier','Pier walk-through',[262,8,-100],[160,12,-40]],['basin','Autonomous test basin',[240,45,120],[330,0,210]],['tower','From the twin tower',[182,66,104],[0,10,0]],['bowq','Bow quarter',[235,32,-70],[110,14,0]],['sideq','Hull side from the dock',[-20,-8,-40],[-55,4,0]],['cut','Cutaway, port side',[-10,58,-125],[-10,2,10]]];
+const WPS=[['overview','Aerial overview',[230,140,-190],[-20,10,0]],['deck','Flight deck',[-150,28,-6],[100,23,0]],['hangar','Hangar bay',[-95,11.5,0],[80,10,0]],['island','Island and radar',[-5,46,-55],[-45,40,30]],['props','Dry dock floor',[-110,-10,34],[-158,-7,6]],['pier','Pier walk-through',[262,8,-100],[160,12,-40]],['basin','Autonomous test basin',[240,45,120],[330,0,210]],['tower','From the twin tower',[182,66,104],[0,10,0]],['bowq','Bow quarter',[235,32,-70],[110,14,0]],['sideq','Hull side from the dock',[-20,-8,-40],[-55,4,0]],['cut','Cutaway, port side',[-10,58,-125],[-10,2,10]]];
 const TWLV=[['flight','04 · flight deck'],['gallery','03 · gallery deck'],['hangar','1st · hangar bays'],['second','2nd · berthing, services'],['fourth','4th · workshops, stores'],['lower','Lower · plants, magazines']];
 const MODES=[['physical','Physical'],['cutaway','Cutaway'],['xray','X-ray'],['thermal','Thermal and stress'],['logistics','Logistics flow']];
 
@@ -1498,7 +1499,7 @@ async function twinInit(){
   if(!window.THREE){$('#twload').textContent='Loading 3D engine (about 600 KB)…';await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')}
   if(!THREE.OrbitControls)await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
   // HD layer: physical sky and the high-definition ship (optional: the twin still works without them)
-  await Promise.all([THREE.Sky||loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js').catch(()=>{}),window.TwinHD||loadScript('twin-hd.js?v=1').catch(()=>{})]);
+  await Promise.all([THREE.Sky||loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js').catch(()=>{}),window.TwinHD||loadScript('twin-hd.js?v=2').catch(()=>{})]);
   $('#twload').textContent='Building the shipyard…';await new Promise(r=>setTimeout(r,30));
   TW.api=buildTwin();TW.api.setMode(TW.mode);TW.ready=true;$('#twload').remove();
  }catch(e){console.error(e);TW.failed=true;const l=$('#twload');if(l)l.innerHTML=`<div style="max-width:720px;width:100%"><p style="margin:0 0 8px">3D view is unavailable in this browser, so here is the schematic.</p>${carrier()}</div>`}
@@ -1726,7 +1727,8 @@ function buildTwin(){
  const wingG=span=>new T.ExtrudeGeometry(trap([0,0],[-3.4,span],[-5.4,span],[-6.6,0]),{depth:.22,bevelEnabled:false});
  const finG=new T.ExtrudeGeometry(trap([0,0],[-1.6,2.6],[-2.8,2.6],[-3.4,0]),{depth:.16,bevelEnabled:false});
  const stabG=new T.ExtrudeGeometry(trap([0,0],[-1.2,2.4],[-2.2,2.4],[-2.8,0]),{depth:.14,bevelEnabled:false});
- const jet=(x,y,z,ry,folded)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;
+ const JETS=[],TUGS=[],JBDS=[],MASTP=[];
+ const jet=(x,y,z,ry,folded)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;g.userData.folded=!!folded;JETS.push(g);
   const P=(geo,mat,px,py,pz,rx=0,rz=0,sz=1)=>{const m=new T.Mesh(geo,mat);m.position.set(px,py,pz);m.rotation.set(rx,0,rz);m.scale.z=sz;m.castShadow=true;g.add(m);return m};
   P(new T.CylinderGeometry(.62,.95,14,10),jetMat,0,1.7,0,0,Math.PI/2);P(new T.ConeGeometry(.62,3.4,10),jetMat,8.7,1.7,0,0,-Math.PI/2);
   const c=P(new T.SphereGeometry(.6,12,8,0,Math.PI*2,0,Math.PI/2),canopyM,4.2,2.2,0);c.scale.set(2.6,.9,.95);
@@ -1734,12 +1736,12 @@ function buildTwin(){
    const f=P(finG,jetMat,-4.2,2.3,s*1.05,0,0);f.rotation.x=-s*.42;P(stabG,jetMat,-5.2,1.5,0,Math.PI/2,0,s)}
   P(new T.CylinderGeometry(.08,.08,1.6,6),dark,5,.8,0);P(new T.CylinderGeometry(.08,.08,1.6,6),dark,-1,.8,1.2);P(new T.CylinderGeometry(.08,.08,1.6,6),dark,-1,.8,-1.2);
   sc.add(g);return g};
- const tug=(x,y,z,ry)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;const b=new T.Mesh(new T.BoxGeometry(3.4,1.1,2),tugM);b.position.y=.8;b.castShadow=true;g.add(b);const s=new T.Mesh(new T.BoxGeometry(1,.7,1.6),M('#2b3135',.5,.4));s.position.set(-.8,1.6,0);g.add(s);sc.add(g)};
+ const tug=(x,y,z,ry)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;TUGS.push(g);const b=new T.Mesh(new T.BoxGeometry(3.4,1.1,2),tugM);b.position.y=.8;b.castShadow=true;g.add(b);const s=new T.Mesh(new T.BoxGeometry(1,.7,1.6),M('#2b3135',.5,.4));s.position.set(-.8,1.6,0);g.add(s);sc.add(g)};
  const DY=20;
  [[-125,25,-2.25,1],[-110,26,-2.25,1],[-95,26,-2.25,1],[-10,24,-2.25,1],[96,27,2.55,1],[111,24,2.6,1],[124,19,2.7,1],[-152,22,1.57,1],[-138,23,1.57,1],[-150,-24,-1.4,1],[20,24,-1.9,1],[-80,26,-2.2,1]].forEach(([x,z,r,f])=>jet(x,DY,z,r,f));
  jet(72,DY,-4.6,0,0);jet(72,DY,8,0,0);
  [[-50,22,0],[103,20,.6],[-145,17,1.57],[28,19,.2]].forEach(([x,z,r])=>tug(x,DY,z,r));
- const jbdM=M('#6d7579',.7,.5);[[60,-4.6,0],[60,8,0],[-38,-36,.13],[-58,-28,.13]].forEach(([x,z,r])=>{const p=new T.Mesh(new T.BoxGeometry(.6,4.6,8),jbdM);p.position.set(x,DY+1.7,z);p.rotation.set(0,r,-.75);p.castShadow=true;sc.add(p)});
+ const jbdM=M('#6d7579',.7,.5);[[60,-4.6,0],[60,8,0],[-38,-36,.13],[-58,-28,.13]].forEach(([x,z,r])=>{const p=new T.Mesh(new T.BoxGeometry(.6,4.6,8),jbdM);p.position.set(x,DY+1.7,z);p.rotation.set(0,r,-.75);p.castShadow=true;sc.add(p);JBDS.push(p)});
  const wireM=M('#c9ccca',.4,.9);for(let i=0;i<3;i++){const x=-128+i*13,z=-6-(x+166)*.17;const a=new T.Vector3(x-2,DY+.15,z+11),b=new T.Vector3(x+2,DY+.15,z-11);const geo=new T.CylinderGeometry(.11,.11,a.distanceTo(b),6);geo.rotateX(Math.PI/2);const m=new T.Mesh(geo,wireM);m.position.copy(a).lerp(b,.5);m.lookAt(b);sc.add(m)}
  const lens=new T.Group();lens.position.set(-100,DY+.6,-41.5);sc.add(lens);lens.add(new T.Mesh(new T.BoxGeometry(3,2.4,.6),dark));
  for(let i=0;i<5;i++){const l=new T.Mesh(new T.BoxGeometry(.4,.3,.1),M(i===2?'#ffb340':'#3dff8a',.3,0,{emissive:i===2?'#ffb340':'#3dff8a',emissiveIntensity:2}));l.position.set(-1.2+i*.6,i===2?.4:-.6,-.32);lens.add(l)}
@@ -1765,8 +1767,8 @@ function buildTwin(){
  const winM=M('#0e1b24',.08,.9,{emissive:'#1d3a44',emissiveIntensity:.35});
  [[0,7.8,9.1,30.1],[1,16.6,8.1,24.1]].forEach(([x,y,d,w])=>{const m=new T.Mesh(new T.BoxGeometry(w,.9,d),winM);m.position.set(x,y,0);isl.add(m)});
  const dbr=M('#22303a',.35,.6);[[ -8.2,22.5,0,Math.PI/2],[6,22.5,-4.7,0],[6,22.5,4.7,Math.PI]].forEach(([x,y,z,r])=>{const g=new T.CylinderGeometry(3.4,3.4,.5,6);g.rotateX(Math.PI/2);const m=new T.Mesh(g,dbr);m.position.set(x,y,z);m.rotation.y=r;m.castShadow=true;isl.add(m)});
- for(const [dx,dz] of [[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]]){const p=new T.Mesh(new T.BoxGeometry(.3,14,.3),steel);p.position.set(2+dx,31,dz);isl.add(p)}
- for(let y=25;y<=37;y+=3){const r=new T.Mesh(new T.BoxGeometry(3.1,.2,3.1),steel);r.position.set(2,y,0);isl.add(r)}
+ for(const [dx,dz] of [[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]]){const p=new T.Mesh(new T.BoxGeometry(.3,14,.3),steel);p.position.set(2+dx,31,dz);isl.add(p);MASTP.push(p)}
+ for(let y=25;y<=37;y+=3){const r=new T.Mesh(new T.BoxGeometry(3.1,.2,3.1),steel);r.position.set(2,y,0);isl.add(r);MASTP.push(r)}
  for(const [x,h] of [[-6,6],[8,4],[10,5]]){const a=new T.Mesh(new T.CylinderGeometry(.07,.07,h,5),steel);a.position.set(x,24+h/2,0);isl.add(a)}
  const numTex=ctex(256,128,(g)=>{g.clearRect(0,0,256,128);g.fillStyle='rgba(240,240,236,.92)';g.font='bold 104px sans-serif';g.textAlign='center';g.fillText('78',128,106)});
  for(const s of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(9,4.5),new T.MeshBasicMaterial({map:numTex,transparent:true}));m.position.set(-2,15,s*4.06);if(s<0)m.rotation.y=Math.PI;isl.add(m)}
@@ -1802,9 +1804,11 @@ function buildTwin(){
  const ah=$('#twanch');ah.innerHTML=anchors.map(a=>`<button class="anc ${a.sys?'':'yd'}" data-act="twsel:${a.id}" id="anc-${a.id}"><span class="lb"></span><span class="stem"></span><span class="ring"></span></button>`).join('');
  ah.addEventListener('wheel',e=>{e.preventDefault();R.domElement.dispatchEvent(new WheelEvent('wheel',{deltaX:e.deltaX,deltaY:e.deltaY,deltaZ:e.deltaZ,deltaMode:e.deltaMode,clientX:e.clientX,clientY:e.clientY,ctrlKey:e.ctrlKey,bubbles:true,cancelable:true}))},{passive:false});
  const v3=new T.Vector3();
- const labels=()=>anchors.forEach(a=>{const el=$('#anc-'+a.id);if(!el)return;el.hidden=a.sys&&!S.assets.some(x=>x.id===a.id);if(el.hidden)return;if(a.sys){const s=A(a.id),l=low(s)[1];el.style.setProperty('--c',hx(l));el.querySelector('.lb').innerHTML=`<b>${esc(SHORT[a.id]||s.name)}</b> ${l}%`}else{const y=YARD.find(q=>q.id===a.id);el.querySelector('.lb').innerHTML=`<b>${esc(y.n)}</b> ${esc(y.v)}`}el.classList.toggle('sel',TW.sel===a.id)});
+ const labels=()=>anchors.forEach(a=>{const el=$('#anc-'+a.id);if(!el)return;el.hidden=a.sys&&!S.assets.some(x=>x.id===a.id);if(el.hidden)return;if(a.sys){const s=A(a.id),l=low(s)[1];el.style.setProperty('--c',hx(l));el._lw=0;el.querySelector('.lb').innerHTML=`<b>${esc(SHORT[a.id]||s.name)}</b> ${l}%`}else{const y=YARD.find(q=>q.id===a.id);el.querySelector('.lb').innerHTML=`<b>${esc(y.n)}</b> ${esc(y.v)}`}el.classList.toggle('sel',TW.sel===a.id)});
  labels();
- const place=()=>{const w=host.clientWidth,h=host.clientHeight;anchors.forEach(a=>{const el=document.getElementById('anc-'+a.id);if(!el||el.hidden)return;v3.set(...a.p).project(cam);const d=cam.position.distanceTo(v3.clone().set(...a.p));const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&d<(a.sys?1300:900);el.style.display=vis?'':'none';if(vis){el.style.transform=`translate(${(v3.x*.5+.5)*w}px,${(-v3.y*.5+.5)*h}px) translate(-50%,-100%)`;el.style.zIndex=String(5000-Math.round(d))}})};
+ const place=()=>{const w=host.clientWidth,h=host.clientHeight,shown=[];anchors.forEach(a=>{const el=document.getElementById('anc-'+a.id);if(!el||el.hidden)return;v3.set(...a.p).project(cam);const d=cam.position.distanceTo(v3.clone().set(...a.p));const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&d<(a.sys?1300:900);el.style.display=vis?'':'none';if(vis){const sx=(v3.x*.5+.5)*w,sy=(-v3.y*.5+.5)*h;el.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`;el.style.zIndex=String(5000-Math.round(d));if(a.sys)shown.push({el,sx,sy,d,sel:TW.sel===a.id})}});
+  /* declutter: nearest labels keep their text; a label that would overlap a nearer one shrinks to its ring (hover or select shows it) */
+  shown.sort((p,q)=>(q.sel-p.sel)||(p.d-q.d));const taken=[];shown.forEach(o=>{const lw=o.el._lw||(o.el._lw=o.el.querySelector('.lb').offsetWidth||120),r=[o.sx-lw/2-10,o.sy-64,o.sx+lw/2+10,o.sy-22];const hit=!o.sel&&taken.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1]);o.el.classList.toggle('cl',hit);if(!hit)taken.push(r)})};
  /* modes */
  const hullParts=[hull,deck,...isl.children.filter(c=>c.isMesh)];const orig=new Map(hullParts.map(m=>[m,m.material]));
  const xDeck=new T.MeshBasicMaterial({color:'#7fdcff',transparent:true,opacity:.06,depthWrite:false});
@@ -2037,7 +2041,7 @@ function buildTwin(){
  if(window.TwinHD?.install){const st=document.createElement('div');st.className='twhdst';st.setAttribute('role','status');host.parentElement.append(st);
   const lines={edge:DK,land:[[-166,-6],[40,-41]],landEdges:[[[-166,4],[40,-31]],[[-166,-16],[30,-50]]],boxes:[[[8,23],[30,23],[30,35],[8,35]],[[40,25],[62,25],[62,37],[40,37]],[[-112,-42],[-92,-42],[-92,-30],[-112,-30]]],
    cats:[[[62,-5],[170,-3]],[[62,8],[164,8]],[[-30,-36],[40,-27]],[[-50,-28],[30,-17]]],wires:[0,1,2].map(i=>{const x=-128+i*13,z=-6-(x+166)*.17;return [[x-2,z+11],[x+2,z-11]]}),number:[150,0]};
-  setTimeout(()=>TwinHD.install({R,sc,cam,ctl,host,DK,DY,sun,sunDir,skyMesh,hemi,fill,deck,dgeo,isl,islMat,winMat:winM,hull,cw,lr,orig,keys,fmats,lines,islBox:[-60,-30,26.5,35.5],
+  setTimeout(()=>TwinHD.install({R,sc,cam,ctl,host,DK,DY,sun,sunDir,skyMesh,hemi,fill,deck,dgeo,isl,islMat,winMat:winM,hull,cw,lr,orig,keys,fmats,lines,islBox:[-60,-30,26.5,35.5],models:{jets:JETS,tugs:TUGS,jbds:JBDS,mast,radar,mastParts:MASTP},
    mode:()=>TW.mode,setMode:m=>{setMode(m);twinHud()},onWalk:on=>{if(on)showRoom(null);twinHud()},api:{fly,goWp},shadowReset:()=>{shExt=0},status:m=>{st.textContent=m;st.classList.add('on');clearTimeout(st._t);st._t=setTimeout(()=>st.classList.remove('on'),2600)}})
    .catch(e=>{console.error('[HD] upgrade failed, basic twin kept',e);st.textContent='HD view unavailable on this device; showing the standard twin.'}),60)}
  return {fly,goWp,setMode,labels,showLevel,LV,showRoom,rooms:ROOMS,out};
