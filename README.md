@@ -1,4 +1,4 @@
-# Cthulhu Locker
+# Cthulhu's Locker
 
 AI maintenance and decision layer for complex systems: ships, bases, spacecraft and critical infrastructure. It cleans maintenance data, labels it, retrieves the right knowledge, recommends the action and keeps a person accountable.
 
@@ -11,7 +11,8 @@ Domain: `cthulhu.locker`
 | Path | What it is |
 | --- | --- |
 | `app/index.html` | The web app prototype (single self-contained page). |
-| `site/index.html` | Marketing website with scroll effects, glass UI and a live holographic hero. |
+| `site/index.html` | Marketing website: a scroll-driven 3D journey through the ship, then the product sections. |
+| `site/journey/` | The journey's 3D scene and camera route (`journey.js`, on the pinned three.js in `app/vendor/`) and one still per stop (`0.webp` to `6.webp`), shown for reduced motion, data saver or no WebGL. Browsers cache scripts for a week, so raise `?v=` in `site/index.html` when `journey.js` changes. |
 | `site/img/` | Screenshots of the app used on the website (WebP). |
 
 Both pages are static. `web.js` serves the website at `/` and the app at `/app/` (this is what runs on Railway):
@@ -19,6 +20,8 @@ Both pages are static. `web.js` serves the website at `/` and the app at `/app/`
 ```bash
 npm start              # http://localhost:8080 and http://localhost:8080/app/
 ```
+
+`npm run check` runs what CI runs on every pull request (Node 22+ and Chrome, no install step): a syntax check of the inline scripts and Node entry points, then a headless Chrome load of `/` and `/app/` that fails on page errors.
 
 The 3D views load three.js r128 from cdnjs. If WebGL is unavailable the app falls back to a 2D schematic and the site to a still image.
 

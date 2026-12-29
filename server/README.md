@@ -1,4 +1,4 @@
-# Cthulhu Locker API
+# Cthulhu's Locker API
 
 REST and MCP over the Supabase database. Each request runs as the signed-in user: send the user's Supabase access token as `Authorization: Bearer <token>`. Row-level security in Postgres decides what they can read and change, and every change lands in `audit_log`. The server holds no service-role key.
 
