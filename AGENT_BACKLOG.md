@@ -11,7 +11,7 @@ Rules the agent follows: never pushes to `prototype-v1` or `main`, never merges,
 - [x] Create this backlog.
 - [ ] **CI check (GitHub Actions).** Syntax-check the inline scripts in `app/index.html` and `site/index.html` and `server/index.js`, and run a headless Chrome smoke test that loads `/` and `/app/` from `node web.js` with no page errors.
 - [ ] **Vendor pinned front-end libraries.** Commit pinned copies of three.js r128 + OrbitControls and supabase-js (exact version) into the repo and load them locally instead of from cdnjs / jsDelivr (today: `app/index.html` loads three.js, OrbitControls and `@supabase/supabase-js@2` from CDNs; `site/index.html` loads three.js from cdnjs).
-- [ ] **Remove unused screenshots.** Delete `site/shots/*.png`; nothing references them (the site uses `site/img/`).
+- [x] **Remove unused screenshots.** Delete `site/shots/*.png`; nothing references them (the site uses `site/img/`).
 - [ ] **Safer sign-up default role.** New sign-ups default to role `maintainer` instead of `supervisor`. Add a NEW migration file only; Jesse applies it.
 - [ ] **Upgrade zod in `server/`.** Move past GHSA-mrhx-c7xc-m3w5 (>= 4.6.6; currently `^3.25.76`) and adapt the schemas to the zod 4 API.
 - [ ] **Twin 2D fallback labels.** Fix overlapping labels in the 2D schematic fallback of the twin (shown when WebGL is unavailable).
