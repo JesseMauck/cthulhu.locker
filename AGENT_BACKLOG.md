@@ -14,7 +14,7 @@ Rules the agent follows: never pushes to `prototype-v1` or `main`, never merges,
 - [x] **Remove unused screenshots.** Delete `site/shots/*.png`; nothing references them (the site uses `site/img/`).
 - [ ] **Safer sign-up default role.** New sign-ups default to role `maintainer` instead of `supervisor`. Add a NEW migration file only; Jesse applies it.
 - [x] **Upgrade zod in `server/`.** Move past GHSA-mrhx-c7xc-m3w5 (>= 4.6.6; currently `^3.25.76`) and adapt the schemas to the zod 4 API.
-- [ ] **Twin 2D fallback labels.** Fix overlapping labels in the 2D schematic fallback of the twin (shown when WebGL is unavailable).
+- [x] **Twin 2D fallback labels.** Fix overlapping labels in the 2D schematic fallback of the twin (shown when WebGL is unavailable).
 - [ ] **Split `app/index.html` into modules.** One section per PR (for example: twin, contracts, records, work requests), loaded as plain ES modules with no build step.
 - [ ] **Move sample data into seed.** Move remaining hard-coded sample data (work requests, contracts, integrations, sensors) out of `app/index.html` into `supabase/seed` as new seed data.
 - [ ] **Ongoing polish.** Graphics polish for the 3D twin and the site, richer notional content (public sources, cited), accessibility (keyboard paths, labels, contrast).
