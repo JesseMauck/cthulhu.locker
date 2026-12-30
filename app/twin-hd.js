@@ -553,16 +553,17 @@
       }
     };
     // salt spray / sea aerosol: faint drifting motes around the viewer when on deck
+    const sprayRnd = window.RenderCore ? RenderCore.rng(5501) : Math.random; let sprayT = 0; // seeded, and driven by sim time, not the wall clock
     const sprayN = 380, sprayG = new T.BufferGeometry(), sprayP = new Float32Array(sprayN * 3), sprayV = new Float32Array(sprayN);
-    for (let i = 0; i < sprayN; i++) { sprayP[i * 3] = 4 + Math.random() * 31; sprayP[i * 3 + 1] = Math.random() * 9; sprayP[i * 3 + 2] = (Math.random() - .5) * 70; sprayV[i] = .4 + Math.random() * .8 }
+    for (let i = 0; i < sprayN; i++) { sprayP[i * 3] = 4 + sprayRnd() * 31; sprayP[i * 3 + 1] = sprayRnd() * 9; sprayP[i * 3 + 2] = (sprayRnd() - .5) * 70; sprayV[i] = .4 + sprayRnd() * .8 }
     sprayG.setAttribute('position', new T.BufferAttribute(sprayP, 3));
     const dotC = document.createElement('canvas'); dotC.width = dotC.height = 64; { const g = dotC.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64) }
     const spray = new T.Points(sprayG, new T.PointsMaterial({ map: new T.CanvasTexture(dotC), color: '#f4f1ea', size: .09, transparent: true, opacity: .32, depthWrite: false, sizeAttenuation: true }));
     spray.name = 'salt_spray'; spray.frustumCulled = false; spray.visible = false; groups.fx.add(spray);
     const sprayTick = (dt) => {
       const on = (HD.walking || cam.position.y < DY + 30 && cam.position.distanceTo(ctl.target) < 60) && HD.mode === 'physical'; spray.visible = on; if (!on) return;
-      spray.position.set(cam.position.x, DY - 1, cam.position.z);
-      for (let i = 0; i < sprayN; i++) { sprayP[i * 3] -= dt * 2.4 * sprayV[i]; sprayP[i * 3 + 1] += Math.sin((i + performance.now() * .001) * .7) * dt * .1; const ex = sprayP[i * 3], ey = sprayP[i * 3 + 1] - EYE - 1, ez = sprayP[i * 3 + 2]; if (sprayP[i * 3] < -35 || ex * ex + ey * ey + ez * ez < 9) { sprayP[i * 3] = 35; sprayP[i * 3 + 2] = (Math.random() - .5) * 70; sprayP[i * 3 + 1] = Math.random() * 9 } }
+      spray.position.set(cam.position.x, DY - 1, cam.position.z); sprayT += dt;
+      for (let i = 0; i < sprayN; i++) { sprayP[i * 3] -= dt * 2.4 * sprayV[i]; sprayP[i * 3 + 1] += Math.sin((i + sprayT) * .7) * dt * .1; const ex = sprayP[i * 3], ey = sprayP[i * 3 + 1] - EYE - 1, ez = sprayP[i * 3 + 2]; if (sprayP[i * 3] < -35 || ex * ex + ey * ey + ez * ez < 9) { sprayP[i * 3] = 35; sprayP[i * 3 + 2] = (sprayRnd() - .5) * 70; sprayP[i * 3 + 1] = sprayRnd() * 9 } }
       sprayG.attributes.position.needsUpdate = true;
     };
 
@@ -599,7 +600,8 @@
       });
     };
     const free = (x, z) => inPoly(x, z, DK) && edgeDist(x, z, DK) > .9 && !(x > islB[0] - BODY && x < islB[1] + BODY && z > islB[2] - BODY && z < islB[3] + BODY) && !obstacles.some(b => x > b[0] && x < b[1] && z > b[2] && z < b[3]);
-    const look = () => { const d = new T.Vector3(Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), Math.cos(pitch) * Math.sin(yaw)); cam.lookAt(cam.position.clone().add(d)) };
+    const lookAt_ = new T.Vector3(); // scratch: look() runs on every drag and turn, so it must not allocate
+    const look = () => { lookAt_.set(Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), Math.cos(pitch) * Math.sin(yaw)).add(cam.position); cam.lookAt(lookAt_) };
     HD.walk = (o = {}) => {
       if (HD.mode !== 'physical' && ctx.setMode) { ctx.setMode('physical') }
       if (!HD.walking) saved = { pos: cam.position.clone(), tgt: ctl.target.clone(), near: cam.near, fov: cam.fov, min: ctl.minDistance };
@@ -610,7 +612,7 @@
     HD.exitWalk = (restore = true) => {
       if (!HD.walking) return; HD.walking = false; ctl.enabled = true; cam.near = saved ? saved.near : .5; cam.fov = saved ? saved.fov : 48; cam.updateProjectionMatrix();
       // leave the orbit camera looking where the walker was looking
-      const f = new T.Vector3(Math.cos(yaw), 0, Math.sin(yaw)); ctl.target.copy(cam.position).addScaledVector(f, 20); ctl.target.y = DY;
+      const f = lookAt_.set(Math.cos(yaw), 0, Math.sin(yaw)); ctl.target.copy(cam.position).addScaledVector(f, 20); ctl.target.y = DY;
       if (restore) { cam.position.addScaledVector(f, -14); cam.position.y += 8 }
       const tour = host.parentElement.querySelector('details.twwp'); if (tour) tour.open = true;
       ctx.onWalk && ctx.onWalk(false);
@@ -657,7 +659,12 @@
     HD.framing = () => frameDx;
 
     /* ---------- 11. per-frame */
-    HD.tick = (dt) => { walkTick(dt); shadowTick(); tdUpdate(); sprayTick(dt); framingTick(dt) };
+    // update(): simulation, called at the fixed step by the twin's loop. frame(): once per drawn frame, before rendering
+    // (shadow camera follow, layout reads for framing). tick() keeps the old single-call form for anything still using it.
+    let frameLast = 0;
+    HD.update = (dt) => { walkTick(dt); sprayTick(dt) };
+    HD.frame = () => { const now = performance.now(), fdt = frameLast ? Math.min(.25, (now - frameLast) / 1000) : 0; frameLast = now; shadowTick(); tdUpdate(); framingTick(fdt) };
+    HD.tick = (dt) => { HD.update(dt); HD.frame() };
 
     /* ---------- 12. glTF export of the upgraded ship */
     HD.exportGLB = async (onDone) => {

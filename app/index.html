@@ -1508,6 +1508,7 @@ async function twinInit(){
  try{
   if(!window.THREE){$('#twload').textContent='Loading 3D engine (about 600 KB)…';await loadScript('vendor/three-0.128.0.min.js')}
   if(!THREE.OrbitControls)await loadScript('vendor/three-0.128.0.OrbitControls.js');
+  if(!window.RenderCore)await loadScript('render-core.js?v=1');
   // HD layer: physical sky and the high-definition ship (optional: the twin still works without them)
   await Promise.all([THREE.Sky||loadScript('vendor/three-0.128.0.Sky.js').catch(()=>{}),window.TwinHD||loadScript('twin-hd.js?v=3').catch(()=>{})]);
   $('#twload').textContent='Building the shipyard…';await new Promise(r=>setTimeout(r,30));
@@ -1560,6 +1561,7 @@ function twinSelect(id){
 
 function buildTwin(){
  const T=THREE,host=$('#tw3d');
+ const rnd=RenderCore.rng(1978);/* every procedural texture and scatter below is seeded: the same shipyard on every visit */
  const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
  R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;host.append(R.domElement);
@@ -1580,7 +1582,7 @@ function buildTwin(){
  const hemi=new T.HemisphereLight('#c4dbf2','#7a6450',.75);sc.add(hemi);const fill=new T.DirectionalLight('#9fc3e6',.35);fill.position.set(400,300,-300);sc.add(fill);
  /* textures */
  const ctex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t};
- const grime=(g,w,h,base,n,stains)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<w*h/30;i++){const v=Math.random()>.5?255:0;g.fillStyle=`rgba(${v},${v},${v},${Math.random()*n})`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}stains.forEach(([col,k])=>{for(let i=0;i<k;i++){const x=Math.random()*w,y=Math.random()*h,r=15+Math.random()*80,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}})};
+ const grime=(g,w,h,base,n,stains)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<w*h/30;i++){const v=rnd()>.5?255:0;g.fillStyle=`rgba(${v},${v},${v},${rnd()*n})`;g.fillRect(rnd()*w,rnd()*h,2,2)}stains.forEach(([col,k])=>{for(let i=0;i<k;i++){const x=rnd()*w,y=rnd()*h,r=15+rnd()*80,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}})};
  const concTex=ctex(512,512,(g,w,h)=>{grime(g,w,h,'#8e877c',0,[['rgba(60,45,30,.2)',14],['rgba(120,70,35,.14)',8],['rgba(30,30,30,.16)',10],['rgba(255,255,255,.06)',10]]);g.strokeStyle='rgba(70,65,60,.22)';g.lineWidth=2;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(i*w/4,0);g.lineTo(i*w/4,h);g.stroke();g.beginPath();g.moveTo(0,i*h/4);g.lineTo(w,i*h/4);g.stroke()}},[60,60]);
  const M=(c,r=.8,m=.1,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,...o});
  const conc=M('#ffffff',.9,0,{map:concTex}),dockConc=M('#8f877c',.85,0,{map:concTex.clone()}),wet=M('#6f6b66',.28,.05,{map:concTex.clone()});
@@ -1612,13 +1614,13 @@ function buildTwin(){
   [[0,1],[xs.length-1,-1]].forEach(([si])=>{const base=si*n,cx=xs[si];let cy=0;for(let j=0;j<n;j++)cy+=pos[(base+j)*3+1];cy/=n;const ci=pos.length/3;pos.push(cx,cy,0);uv.push(0,0);const c=colf(cx,cy,0);col.push(c.r,c.g,c.b);for(let j=0;j<n-1;j++)idx.push(ci,base+j,base+j+1)});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
  const C=c=>new T.Color(c);const red=C('#6e2620'),blk=C('#1a1c1e'),gry=C('#7c878d');
- const paint=(x,y)=>{const c=(y< -.6?red:y<.7?blk:gry).clone();const n=(Math.sin(x*.9)*Math.cos(y*1.3))*.03;c.offsetHSL(0,0,n);if(y>.7&&Math.random()<.04)c.lerp(C('#6d4a35'),.35);return c};
+ const paint=(x,y)=>{const c=(y< -.6?red:y<.7?blk:gry).clone();const n=(Math.sin(x*.9)*Math.cos(y*1.3))*.03;c.offsetHSL(0,0,n);if(y>.7&&rnd()<.04)c.lerp(C('#6d4a35'),.35);return c};
  const xs=[];for(let x=-166;x<=172;x+=2.5)xs.push(x);
  const hullGeo=loft(xs,sec,paint);
- const hullTex=ctex(2048,512,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);for(let i=0;i<w*h/60;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*.06})`;g.fillRect(Math.random()*w,Math.random()*h,3,2)}
+ const hullTex=ctex(2048,512,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);for(let i=0;i<w*h/60;i++){g.fillStyle=`rgba(0,0,0,${rnd()*.06})`;g.fillRect(rnd()*w,rnd()*h,3,2)}
   g.strokeStyle='rgba(0,0,0,.2)';g.lineWidth=1.4;for(let x=0;x<w;x+=36){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<h;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
-  for(let i=0;i<110;i++){const x=Math.random()*w,y=Math.random()*h*.55,l=20+Math.random()*90,gr=g.createLinearGradient(0,y,0,y+l);gr.addColorStop(0,'rgba(120,58,22,.28)');gr.addColorStop(1,'rgba(120,58,22,0)');g.fillStyle=gr;g.fillRect(x,y,1.5+Math.random()*3.5,l)}
-  for(let i=0;i<40;i++){const x=Math.random()*w,y=h*.62+Math.random()*h*.3,r=10+Math.random()*30,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(40,30,20,.25)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}
+  for(let i=0;i<110;i++){const x=rnd()*w,y=rnd()*h*.55,l=20+rnd()*90,gr=g.createLinearGradient(0,y,0,y+l);gr.addColorStop(0,'rgba(120,58,22,.28)');gr.addColorStop(1,'rgba(120,58,22,0)');g.fillStyle=gr;g.fillRect(x,y,1.5+rnd()*3.5,l)}
+  for(let i=0;i<40;i++){const x=rnd()*w,y=h*.62+rnd()*h*.3,r=10+rnd()*30,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(40,30,20,.25)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}
   g.fillStyle='rgba(245,245,240,.95)';for(const u of [.03,.5,.965])for(let k=0;k<7;k++){const y=h*(.55+k*.05);g.fillRect(u*w,y,18,5);if(k%2===0)g.fillRect(u*w+22,y-3,10,10)}
   g.fillStyle='rgba(20,20,20,.6)';for(const u of [.12,.3,.7,.86]){g.fillRect(u*w,h*.18,6,h*.06)}});
  const hullMat=M('#ffffff',.6,.35,{vertexColors:true,side:T.DoubleSide,map:hullTex});
@@ -1639,7 +1641,7 @@ function buildTwin(){
   line([[62,-5],[170,-3]],'#9aa3a8',5);line([[62,8],[164,8]],'#9aa3a8',5);line([[-30,-36],[40,-27]],'#9aa3a8',5);line([[-50,-28],[30,-17]],'#9aa3a8',5);
   [[[8,23],[30,23],[30,35],[8,35]],[[40,25],[62,25],[62,37],[40,37]],[[-112,-42],[-92,-42],[-92,-30],[-112,-30]]].forEach(r=>line([...r,r[0]],'#e0b52a',3,[14,10]));
   g.save();const [tx,ty]=P(150,0);g.translate(tx,ty);g.rotate(Math.PI/2);g.fillStyle='rgba(235,235,228,.9)';g.font='bold 120px sans-serif';g.textAlign='center';g.fillText('78',0,40);g.restore();
-  for(let i=0;i<120;i++){const x=-150+Math.random()*150,z=-8-(x+150)*.17+Math.random()*10-5;const [a,b]=P(x,z);g.fillStyle='rgba(15,15,15,.35)';g.fillRect(a,b,30+Math.random()*60,3)}
+  for(let i=0;i<120;i++){const x=-150+rnd()*150,z=-8-(x+150)*.17+rnd()*10-5;const [a,b]=P(x,z);g.fillStyle='rgba(15,15,15,.35)';g.fillRect(a,b,30+rnd()*60,3)}
  });
  deckTex.repeat.set(1/350,1/100);deckTex.offset.set(.5,.5);
  const dshape=new T.Shape(DK.map(p=>new T.Vector2(p[0],p[1])));
@@ -1687,7 +1689,7 @@ function buildTwin(){
  /* containers */
  const pal=['#8b3a2e','#2f5d7c','#6f7b3a','#b7772d','#5a5f66','#9a9a8f','#7a2f3f','#3e6b63'];
  const cn=new T.InstancedMesh(new T.BoxGeometry(12,2.6,2.4),M('#ffffff',.7,.3),900);let ci=0;
- for(let x=-170;x<=100;x+=13)for(let z=-95;z>=-215;z-=3){if(Math.random()<.12)continue;const st=1+Math.floor(Math.random()*4);for(let k=0;k<st;k++){dm.position.set(x,4.3+k*2.6,z);dm.scale.set(1,1,1);dm.rotation.set(0,0,0);dm.updateMatrix();cn.setMatrixAt(ci,dm.matrix);cn.setColorAt(ci,C(pal[(Math.random()*pal.length)|0]));ci++}}
+ for(let x=-170;x<=100;x+=13)for(let z=-95;z>=-215;z-=3){if(rnd()<.12)continue;const st=1+Math.floor(rnd()*4);for(let k=0;k<st;k++){dm.position.set(x,4.3+k*2.6,z);dm.scale.set(1,1,1);dm.rotation.set(0,0,0);dm.updateMatrix();cn.setMatrixAt(ci,dm.matrix);cn.setColorAt(ci,C(pal[(rnd()*pal.length)|0]));ci++}}
  cn.count=ci;cn.castShadow=cn.receiveShadow=true;sc.add(cn);
  for(let i=0;i<6;i++){const c=new T.Mesh(new T.CylinderGeometry(1.2,1.2,14,12),steel);c.rotation.z=Math.PI/2;c.position.set(230+i*12,4.5,-126);add(c);box(4,3,4,M('#4c5a63',.6,.4),230+i*12,4.5,-140)}
  box(140,26,100,M('#8f989c',.7,.4),-350,16,-210);box(140,3,100.4,M('#1f5f7a',.6,.3),-350,22,-210);
@@ -1707,13 +1709,15 @@ function buildTwin(){
  const uuv=new T.Mesh(new T.CylinderGeometry(.9,.9,9,14),M('#e3b23c',.4,.3));uuv.rotation.z=Math.PI/2;uuv.position.set(380,-.2,250);add(uuv);
  const by=new T.InstancedMesh(new T.CylinderGeometry(.7,1,2,10),M('#f08a24',.5,.1),40);let bn=0;for(let x=260;x<=420;x+=32)for(let z=150;z<=290;z+=35){dm.position.set(x,.6,z);dm.updateMatrix();by.setMatrixAt(bn++,dm.matrix)}by.count=bn;sc.add(by);
  for(const [x,z] of [[250,140],[430,140],[250,300],[430,300],[340,135],[340,305]]){box(.8,14,.8,steel,x,5,z);box(2,.4,2,M('#5fe0ff',.3,0,{emissive:'#5fe0ff',emissiveIntensity:1.5}),x,12,z,false)}
- const foam=[];const fm=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.5,depthWrite:false});for(let i=0;i<40;i++){const f=new T.Mesh(new T.CircleGeometry(1.4,10),fm.clone());f.rotation.x=-Math.PI/2;sc.add(f);foam.push(f)}
+ /* wake foam: one instanced draw call (was 40 meshes, 40 materials). Additive blending, so the fade lives in the instance colour */
+ const FOAM_N=40,foamG=new T.CircleGeometry(1.4,10);foamG.rotateX(-Math.PI/2);const foam=new T.InstancedMesh(foamG,new T.MeshBasicMaterial({color:'#ffffff',transparent:true,blending:T.AdditiveBlending,depthWrite:false}),FOAM_N);foam.frustumCulled=false;{const c=new T.Color();for(let i=0;i<FOAM_N;i++){c.setScalar(.5*(1-i/FOAM_N));foam.setColorAt(i,c)}}sc.add(foam);
  /* AGVs */
  const agvs=[0,1,2,3].map(i=>{const g=new T.Group();sc.add(g);const b=new T.Mesh(new T.BoxGeometry(7,1.2,3.4),yel);b.position.y=3.8;b.castShadow=true;g.add(b);const ld=new T.Mesh(new T.BoxGeometry(5,2.5,3),M('#6c757a',.6,.5));ld.position.y=6;ld.castShadow=true;g.add(ld);return g});
  const agvPath=t=>{const L=[[-185,-70],[140,-70],[140,-140],[-185,-140]];const per=[325,70,325,70],tot=790;let d=((t%tot)+tot)%tot;for(let i=0;i<4;i++){if(d<=per[i]){const a=L[i],b=L[(i+1)%4],f=d/per[i];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(-(b[1]-a[1]),b[0]-a[0])]}d-=per[i]}return [0,0,0]};
  /* welding arms and sparks */
  const arms=[];for(const x of [-82,-66]){const g=new T.Group();g.position.set(x,-7,41);sc.add(g);const b=new T.Mesh(new T.CylinderGeometry(1.2,1.5,1.5,12),M('#e8700a',.5,.3));g.add(b);const u=new T.Group();u.position.y=1;g.add(u);const l1=new T.Mesh(new T.BoxGeometry(.9,6,.9),M('#e8700a',.5,.3));l1.position.y=3;u.add(l1);const e=new T.Group();e.position.y=6;u.add(e);const l2=new T.Mesh(new T.BoxGeometry(.7,.7,6),M('#e8700a',.5,.3));l2.position.z=-3;e.add(l2);u.rotation.x=-.5;e.rotation.x=.9;arms.push([u,e])}
  const spN=80,spG=new T.BufferGeometry(),spP=new Float32Array(spN*3);spG.setAttribute('position',new T.BufferAttribute(spP,3));
+ const SIM_RND=RenderCore.rng(7801);/* seeded: jitter is the same on every visit */
  const sparks=new T.Points(spG,new T.PointsMaterial({color:'#ffd27a',size:.5,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));sc.add(sparks);
  /* trimaran hull blocks */
  const tri=new T.Group();tri.position.set(-330,6,100);sc.add(tri);
@@ -1816,9 +1820,22 @@ function buildTwin(){
  const v3=new T.Vector3();
  const labels=()=>anchors.forEach(a=>{const el=$('#anc-'+a.id);if(!el)return;el.hidden=a.sys&&!S.assets.some(x=>x.id===a.id);if(el.hidden)return;if(a.sys){const s=A(a.id),l=low(s)[1];el.style.setProperty('--c',hx(l));el._lw=0;el.querySelector('.lb').innerHTML=`<b>${esc(SHORT[a.id]||s.name)}</b> ${l}%`}else{const y=YARD.find(q=>q.id===a.id);el.querySelector('.lb').innerHTML=`<b>${esc(y.n)}</b> ${esc(y.v)}`}el.classList.toggle('sel',TW.sel===a.id)});
  labels();
- const place=()=>{const w=host.clientWidth,h=host.clientHeight,shown=[];anchors.forEach(a=>{const el=document.getElementById('anc-'+a.id);if(!el||el.hidden)return;v3.set(...a.p).project(cam);const d=cam.position.distanceTo(v3.clone().set(...a.p));const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&d<(a.sys?1300:900);el.style.display=vis?'':'none';if(vis){const sx=(v3.x*.5+.5)*w,sy=(-v3.y*.5+.5)*h;el.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`;el.style.zIndex=String(5000-Math.round(d));if(a.sys)shown.push({el,sx,sy,d,sel:TW.sel===a.id})}});
+ /* label placement: runs every frame, so it allocates nothing. Anchor vectors, element lookups and the
+    declutter records are made once; a label's style is written only when it moves at least half a pixel. */
+ const PL={rec:[],taken:new Float32Array(anchors.length*4),v:new T.Vector3()};
+ anchors.forEach(a=>{a._v=new T.Vector3(...a.p);a._sx=a._sy=-1e9;a._vis=null;PL.rec.push({el:null,sx:0,sy:0,d:0,sel:0})});
+ const plSort=(p,q)=>(q.sel-p.sel)||(p.d-q.d);
+ const place=()=>{const w=host.clientWidth,h=host.clientHeight;let n=0;
+  for(let i=0;i<anchors.length;i++){const a=anchors[i],el=a._el||(a._el=document.getElementById('anc-'+a.id));if(!el||el.hidden)continue;
+   v3.copy(a._v).project(cam);const d=cam.position.distanceTo(a._v);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&d<(a.sys?1300:900);
+   if(vis!==a._vis){a._vis=vis;el.style.display=vis?'':'none'}if(!vis)continue;
+   const sx=(v3.x*.5+.5)*w,sy=(-v3.y*.5+.5)*h;if(Math.abs(sx-a._sx)>.5||Math.abs(sy-a._sy)>.5){a._sx=sx;a._sy=sy;el.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`;el.style.zIndex=String(5000-Math.round(d))}
+   if(a.sys){const r=PL.rec[n++];r.el=el;r.sx=sx;r.sy=sy;r.d=d;r.sel=TW.sel===a.id?1:0}}
   /* declutter: nearest labels keep their text; a label that would overlap a nearer one shrinks to its ring (hover or select shows it) */
-  shown.sort((p,q)=>(q.sel-p.sel)||(p.d-q.d));const taken=[];shown.forEach(o=>{const lw=o.el._lw||(o.el._lw=o.el.querySelector('.lb').offsetWidth||120),r=[o.sx-lw/2-10,o.sy-64,o.sx+lw/2+10,o.sy-22];const hit=!o.sel&&taken.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1]);o.el.classList.toggle('cl',hit);if(!hit)taken.push(r)})};
+  const shown=PL.rec;for(let i=n;i<shown.length;i++)shown[i].d=Infinity,shown[i].sel=-1;shown.sort(plSort);const tk=PL.taken;let m=0;
+  for(let i=0;i<n;i++){const o=shown[i],lw=o.el._lw||(o.el._lw=o.el.querySelector('.lb').offsetWidth||120),x0=o.sx-lw/2-10,y0=o.sy-64,x1=o.sx+lw/2+10,y1=o.sy-22;let hit=false;
+   if(!o.sel)for(let k=0;k<m;k+=4)if(x0<tk[k+2]&&x1>tk[k]&&y0<tk[k+3]&&y1>tk[k+1]){hit=true;break}
+   if(o.el._cl!==hit){o.el._cl=hit;o.el.classList.toggle('cl',hit)}if(!hit){tk[m]=x0;tk[m+1]=y0;tk[m+2]=x1;tk[m+3]=y1;m+=4}}};
  /* modes */
  const hullParts=[hull,deck,...isl.children.filter(c=>c.isMesh)];const orig=new Map(hullParts.map(m=>[m,m.material]));
  const xDeck=new T.MeshBasicMaterial({color:'#7fdcff',transparent:true,opacity:.06,depthWrite:false});
@@ -2025,36 +2042,65 @@ function buildTwin(){
   if(roomOn==='WELV'&&RM.WELV_plat)RM.WELV_plat.position.y=7.2+Math.sin(roomT*.35)*6.8};
  /* resize */
  const rs=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};const twro=new ResizeObserver(rs);twro.observe(host);rs();
- /* loop */
- let last=performance.now(),t=0,fr=0;
- const loop=now=>{requestAnimationFrame(loop);if(!TW.visible||document.hidden){last=now;return}
-  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;fr++;
-  if(fr%2===0){for(let i=0;i<sp.count;i++){const x=sx[i],z=sz[i];sp.setY(i,Math.sin(x*.035+t*1.1)*.45+Math.sin(z*.05+t*.8)*.35+Math.sin((x+z)*.12+t*2.1)*.12)}sp.needsUpdate=true;seaGeo.computeVertexNormals()}
+ /* loop: fixed-step simulation, one render per display frame (see app/render-core.js).
+    update() owns every state change: waves, machines, flights, walking, the orbit camera. render() only draws. */
+ const RC=RenderCore,CFG=RC.CONFIG;
+ // Rim light: a cool back-light opposite the sun, so hull and island edges separate from the sky. No shadow (costs nothing in the shadow pass).
+ const rim=new T.DirectionalLight('#bcd6ff',.45);sc.add(rim,rim.target);const rimDir=new T.Vector3(-sunDir.x,.35,-sunDir.z).normalize();
+ const S_=/* scratch, made once */{tip:new T.Vector3(),goodCam:cam.position.clone(),goodTgt:ctl.target.clone()};
+ const CAM=RC.Machine('orbit',{orbit:['fly','walk'],fly:['orbit','walk'],walk:['orbit','fly']});
+ let tier=CFG.tiers[0],seaAcc=0,sparkN=spN,t=0;
+ const applyTier=q=>{tier=q;R.setPixelRatio(Math.min(devicePixelRatio,q.pixelRatio));rs();
+  if(sun.shadow.mapSize.x!==q.shadowMap){sun.shadow.mapSize.set(q.shadowMap,q.shadowMap);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  rim.visible=q.rimLight;sparkN=Math.round(spN*q.sparks);spG.setDrawRange(0,sparkN)};
+ const gov=RC.QualityGovernor({apply:applyTier,start:(navigator.deviceMemory<=4||innerWidth<800)?'medium':'high'});
+ const stats=RC.Stats(R,()=>gov.tier);
+ // Sea: the same three sines as before, with normals from their derivatives instead of computeVertexNormals() (14k vertices, every update).
+ const seaN=seaGeo.attributes.normal,sn=seaN.array,spA=sp.array;
+ const seaTick=tt=>{for(let i=0,j=0;i<sp.count;i++,j+=3){const x=sx[i],z=sz[i],a1=x*.035+tt*1.1,a2=z*.05+tt*.8,a3=(x+z)*.12+tt*2.1;
+   spA[j+1]=Math.sin(a1)*.45+Math.sin(a2)*.35+Math.sin(a3)*.12;
+   const dx=Math.cos(a1)*.45*.035+Math.cos(a3)*.12*.12,dz=Math.cos(a2)*.35*.05+Math.cos(a3)*.12*.12,l=1/Math.sqrt(dx*dx+1+dz*dz);sn[j]=-dx*l;sn[j+1]=l;sn[j+2]=-dz*l}
+  sp.needsUpdate=true;seaN.needsUpdate=true};
+ const update=(dt,simT)=>{t=simT;
+  seaAcc+=dt;if(seaAcc>=1/tier.seaHz){seaAcc=0;seaTick(t)}
   radar.rotation.y+=dt*1.6;arcs.forEach(a=>a.rotation.z+=dt*.9);
   agvs.forEach((g,i)=>{const [x,z,r]=agvPath(t*9+i*197);g.position.set(x,0,z);g.rotation.y=r});
   const ang=t*.12;runner.position.set(340+Math.cos(ang)*60,.2,220+Math.sin(ang)*50);runner.rotation.y=-ang;
-  foam.forEach((f,i)=>{const a2=ang-i*.025;f.position.set(340+Math.cos(a2)*60+(Math.random()-.5)*.6,.5,220+Math.sin(a2)*50+(Math.random()-.5)*.6);f.scale.setScalar(1+i*.08);f.material.opacity=.5*(1-i/40)});
+  for(let i=0;i<FOAM_N;i++){const a2=ang-i*.025;dm.position.set(340+Math.cos(a2)*60+(SIM_RND()-.5)*.6,.5,220+Math.sin(a2)*50+(SIM_RND()-.5)*.6);dm.rotation.set(0,0,0);dm.scale.setScalar(1+i*.08);dm.updateMatrix();foam.setMatrixAt(i,dm.matrix)}foam.instanceMatrix.needsUpdate=true;
   arms.forEach(([u,e],i)=>{u.rotation.y=Math.sin(t*.7+i)*.4;e.rotation.x=.9+Math.sin(t*1.3+i)*.15});
-  const tip=new T.Vector3(0,0,-6);arms[0][1].localToWorld(tip);for(let i=0;i<spN;i++){const k=Math.random();spP[i*3]=tip.x+(Math.random()-.5)*2*k;spP[i*3+1]=tip.y+(Math.random()-.3)*2*k;spP[i*3+2]=tip.z+(Math.random()-.5)*2*k}spG.attributes.position.needsUpdate=true;sparks.visible=Math.random()>.15;
+  const tip=S_.tip.set(0,0,-6);arms[0][1].localToWorld(tip);for(let i=0;i<sparkN;i++){const k=SIM_RND();spP[i*3]=tip.x+(SIM_RND()-.5)*2*k;spP[i*3+1]=tip.y+(SIM_RND()-.3)*2*k;spP[i*3+2]=tip.z+(SIM_RND()-.5)*2*k}spG.attributes.position.needsUpdate=true;sparks.visible=SIM_RND()>.15;
   hcr.forEach((g,i)=>g.position.x=(i?-130:-210)+Math.sin(t*.15+i)*25);
   cable.scale.y=1+Math.sin(t*.3)*.15;hook.position.y=40-Math.sin(t*.3)*3;crate.position.y=hook.position.y-5;
   fmats.forEach(m=>m.map.offset.x-=dt*.8);
-  if(fl){const k=Math.min(1,(now-fl.s)/fl.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;cam.position.lerpVectors(fl.p0,fl.p1,e);cam.position.y+=Math.sin(Math.PI*e)*fl.lift;ctl.target.lerpVectors(fl.t0,fl.t1,e);if(k>=1)fl=null}
-  const walking=window.TwinHD?.walking;if(window.TwinHD?.ready)TwinHD.tick(dt);if(!walking){keyMove(dt);roomTick(dt,cam.position)}idle+=dt;if(!reduce&&!fl&&!TW.sel&&idle>40&&!ctl.autoRotate)ctl.autoRotate=true;
+  // camera: one owner per state
+  const HD=window.TwinHD;if(HD?.walking)CAM.to('walk');else if(fl)CAM.to('fly');else CAM.to('orbit');
+  if(HD?.ready)(HD.update||HD.tick)(dt);
+  if(CAM.is('fly')){const k=Math.min(1,(performance.now()-fl.s)/fl.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;cam.position.lerpVectors(fl.p0,fl.p1,e);cam.position.y+=Math.sin(Math.PI*e)*fl.lift;ctl.target.lerpVectors(fl.t0,fl.t1,e);if(k>=1){fl=null;CAM.to('orbit')}}
+  else if(CAM.is('orbit')){keyMove(dt);roomTick(dt,cam.position)}
+  idle+=dt;if(!reduce&&!fl&&!TW.sel&&idle>40&&!ctl.autoRotate)ctl.autoRotate=true;
   {const dz=cam.position.distanceTo(ctl.target);ctl.zoomSpeed=dz<150?2.4:1.4;
-   if(!fl&&TW.sel&&roomOn&&RM[roomOn]&&cam.position.distanceTo(RM[roomOn].g.position)>160){TW.sel=null;showRoom(null);twinHud()}
-   if(!window.TwinHD?.shadowNear){const ext=Math.max(90,Math.min(480,dz*1.6));if(Math.abs(ext-shExt)>ext*.2){shExt=ext;Object.assign(sun.shadow.camera,{left:-ext,right:ext,top:ext*.88,bottom:-ext*.88});sun.shadow.camera.updateProjectionMatrix()}sun.target.position.copy(ctl.target);sun.position.copy(ctl.target).addScaledVector(sunDir,900)}}
-   if(!walking)ctl.update();R.render(sc,cam);place();
+   if(!fl&&TW.sel&&roomOn&&RM[roomOn]&&cam.position.distanceTo(RM[roomOn].g.position)>160){TW.sel=null;showRoom(null);twinHud()}}
+  if(!CAM.is('walk'))ctl.update();   // damping now runs at the fixed rate, so it feels the same on every screen
+  // NaN guard: a degenerate input (zero-size canvas, bad touch delta) must not poison the camera for the rest of the visit
+  if(RC.guardVec3(cam.position,S_.goodCam)|RC.guardVec3(ctl.target,S_.goodTgt))console.warn('[twin] camera reset after a non-finite value');
  };
- requestAnimationFrame(loop);
+ const render=(alpha,dt)=>{
+  if(window.TwinHD?.ready&&TwinHD.frame)TwinHD.frame();
+  if(!window.TwinHD?.shadowNear){const dz=cam.position.distanceTo(ctl.target),ext=Math.max(90,Math.min(480,dz*1.6));if(Math.abs(ext-shExt)>ext*.2){shExt=ext;Object.assign(sun.shadow.camera,{left:-ext,right:ext,top:ext*.88,bottom:-ext*.88});sun.shadow.camera.updateProjectionMatrix()}sun.target.position.copy(ctl.target);sun.position.copy(ctl.target).addScaledVector(sunDir,900)}
+  rim.target.position.copy(ctl.target);rim.position.copy(ctl.target).addScaledVector(rimDir,600);
+  R.render(sc,cam);place();gov.sample(dt);stats.frame(dt);
+ };
+ const loop=RC.FixedLoop({update,render,isActive:()=>TW.visible&&!document.hidden});loop.start();
+ // Teardown: everything this twin put on the GPU, plus its observers and loop.
+ const dispose=()=>{loop.stop();twro.disconnect();RC.disposeTree(sc);R.renderLists.dispose();R.dispose();R.forceContextLoss();R.domElement.remove()};
  /* high-definition layer (app/twin-hd.js): upgrades the ship in place once the basic twin is on screen */
  if(window.TwinHD?.install){const st=document.createElement('div');st.className='twhdst';st.setAttribute('role','status');host.parentElement.append(st);
   const lines={edge:DK,land:[[-166,-6],[40,-41]],landEdges:[[[-166,4],[40,-31]],[[-166,-16],[30,-50]]],boxes:[[[8,23],[30,23],[30,35],[8,35]],[[40,25],[62,25],[62,37],[40,37]],[[-112,-42],[-92,-42],[-92,-30],[-112,-30]]],
    cats:[[[62,-5],[170,-3]],[[62,8],[164,8]],[[-30,-36],[40,-27]],[[-50,-28],[30,-17]]],wires:[0,1,2].map(i=>{const x=-128+i*13,z=-6-(x+166)*.17;return [[x-2,z+11],[x+2,z-11]]}),number:[150,0]};
   setTimeout(()=>TwinHD.install({R,sc,cam,ctl,host,DK,DY,sun,sunDir,skyMesh,hemi,fill,deck,dgeo,isl,islMat,winMat:winM,hull,cw,lr,orig,keys,fmats,lines,islBox:[-60,-30,26.5,35.5],models:{jets:JETS,tugs:TUGS,jbds:JBDS,mast,radar,mastParts:MASTP},yard:[conc,dockConc,wet],
-   mode:()=>TW.mode,setMode:m=>{setMode(m);twinHud()},onWalk:on=>{if(on)showRoom(null);twinHud()},api:{fly,goWp},shadowReset:()=>{shExt=0},status:m=>{st.textContent=m;st.classList.add('on');clearTimeout(st._t);st._t=setTimeout(()=>st.classList.remove('on'),2600)}})
+   mode:()=>TW.mode,setMode:m=>{setMode(m);twinHud()},onWalk:on=>{if(on)showRoom(null);twinHud()},api:{fly,goWp,dispose,get quality(){return gov.tier.name}},shadowReset:()=>{shExt=0},status:m=>{st.textContent=m;st.classList.add('on');clearTimeout(st._t);st._t=setTimeout(()=>st.classList.remove('on'),2600)}})
    .catch(e=>{console.error('[HD] upgrade failed, basic twin kept',e);st.textContent='HD view unavailable on this device; showing the standard twin.'}),60)}
- return {fly,goWp,setMode,labels,showLevel,LV,showRoom,rooms:ROOMS,out};
+ return {fly,goWp,setMode,labels,showLevel,LV,showRoom,rooms:ROOMS,out,dispose,get quality(){return gov.tier.name}};
 }
 
 /* ---------- cyber patching and software versions ---------- */
