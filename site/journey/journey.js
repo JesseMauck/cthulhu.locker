@@ -478,6 +478,9 @@
     }
 
     /* ---------------------------------------------------------- one frame */
+    // No shadow maps here, on purpose: the journey is a night scene lit by deck floodlights and a grazing sun, and a
+    // sun shadow map was tested (Dec 30) and changed almost no pixels while doubling draw calls. Contact darkness comes from baked AO.
+    const proj = { x: 0, y: 0, on: false }; // project() fills this one object, every frame
     const st = { p: [0, 0, 0], t: [0, 0, 0], fov: 40 }, look = new T.Vector3(), v = new T.Vector3(), air = new T.Color(), sea1 = new T.Color('#04272d').convertSRGBToLinear(), sea2 = new T.Color('#021216').convertSRGBToLinear();
     let W = 1, Hh = 1, u = 0, shiftX = 0, shiftY = 0;
     const api = {
@@ -488,7 +491,8 @@
       // How dark to draw the page cover while the camera passes through deck plating.
       get stats() { return R.info.render },
       get cover() { return smooth(3.24, 3.38, u) * (1 - smooth(3.6, 3.7, u)) },
-      project(p) { v.set(...p).project(cam); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * Hh, on: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 } },
+      // Returns the same object every call (no per-frame allocation): read it before the next call.
+      project(p) { v.fromArray(p).project(cam); proj.x = (v.x * .5 + .5) * W; proj.y = (-v.y * .5 + .5) * Hh; proj.on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; return proj },
       sources: () => [[1, .86], [3, .8], [2, .62], [5, .5]].map(([i, k]) => tips[i][Math.round((tips[i].length - 1) * k)].toArray()),
       fault: [fault.x, fault.y + .6, fault.z],
       // `time` in seconds; `mx`, `my` in -1..1 lean the view toward the pointer.
@@ -515,7 +519,8 @@
         wearU.hot.value = smooth(2.86, 3, u); laser.rotation.z = Math.sin(time * 1.3) * .5; armU.wake.value = smooth(4.3, 4.95, u); eyeU.open.value = smooth(4.8, 5.02, u) * (1 - .96 * smooth(.985, .999, Math.sin(time * .55))); linkU.on.value = smooth(5.84, 6.12, u) * 1.05; shaft.uniforms.k.value = 1 - .3 * deepK;
         R.render(sc, cam);
       },
-      dispose() { R.dispose() },
+      // Releases every geometry, material and texture this scene made, then the context.
+      dispose() { if (window.RenderCore) RenderCore.disposeTree(sc); else sc.traverse(o => { o.geometry && o.geometry.dispose() }); R.renderLists.dispose(); R.dispose(); R.forceContextLoss() },
     };
     return api;
   }

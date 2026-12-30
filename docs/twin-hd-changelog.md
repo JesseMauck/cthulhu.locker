@@ -123,3 +123,56 @@ Built with Blender 5.3 (the `bpy` Python module, Cycles on CPU). Scripts are in 
   `SBIR-submission/deck-assets/blender/`.
 - Low confidence: model proportions are generic, not measured. Everything was checked only in headless
   browsers (SwiftShader), not on a real GPU or phone.
+
+## Rendering contract (December 30)
+
+Both 3D scenes (the app twin and the website journey) now share `app/render-core.js`.
+
+**Conventions.** Metres, 1:1. +Y up, right-handed, +X toward the bow, +Z to starboard. Every procedural
+texture and scatter is seeded (`RenderCore.rng`), so each visit builds the same scene.
+
+**Lighting rig (twin).** PBR materials with albedo, normal, roughness, metalness and baked AO maps (2K–4K
+near the eye). Physical sky, with an image-based environment baked from it (PMREM). A sun directional
+light with PCF soft shadows that tighten around the viewer. Hemisphere ambient, a fill light, and a new cool
+rim light opposite the sun. ACES Filmic tone mapping in sRGB output. The journey uses the same tone mapping,
+a sky-baked environment, rim, key and fill lights, deck floodlights and baked contact shadows.
+
+**Simulation and rendering are separate.** A fixed-step loop runs the simulation at 120 Hz, with the frame
+delta clamped to 250 ms and at most 24 steps per frame. That covers waves, cranes, vehicles, spray, walking,
+camera flights and orbit damping. Drawing happens once per display frame and changes no state. Orbit damping
+now feels the same at 60 and 144 Hz. The journey's scroll and pointer easing moved into the same fixed step.
+
+**Hot paths do not allocate.** The fixed-step update, label placement, walking look-at and the journey's
+marker projection all reuse scratch objects. Wake foam is one instanced draw call instead of 40 meshes with
+40 materials. Sea normals come from the wave derivatives instead of `computeVertexNormals()` over 14k
+vertices.
+
+**Contracts.**
+- The camera has three modes, orbit, fly and walk, and switches between them through a state machine.
+  The machine refuses and logs a transition it does not list.
+- Quality tiers, the frame budget and the loop limits are a data table (`RenderCore.CONFIG`).
+- A NaN guard puts the camera back to its last good pose.
+- `dispose()` on either scene releases every geometry, material, texture and the context.
+
+**Budget.**
+- The target is 60 FPS, a 16.7 ms frame.
+- A governor moves down a tier after 2 s over budget and back up after 12 s well under it. There are three
+  tiers, high, medium and low, which change pixel ratio, shadow map size, wave update rate, spark count and
+  the rim light.
+- Add `?quality=high|medium|low` to the address to pin a tier.
+- Add `?stats` to the address for FPS, worst frame, draw calls, triangles and tier.
+
+**What does not apply here, and why.**
+- Projectile pooling: there are no projectiles. Sparks, spray and foam already use fixed, preallocated buffers.
+- Spatial partitioning: walking checks about 40 boxes and decluttering about 20 labels, so a grid would
+  cost more than it saves.
+- Screen-space AO: AO is baked into the models and textures instead. SSAO in this three.js version needs a
+  post-processing chain and costs about 3–5 ms on mid-range GPUs, a third of the budget.
+- Journey sun shadows: tested and removed. In this night scene they changed almost no pixels and doubled
+  the draw calls.
+
+**Known gap.** The twin draws 270–620 calls depending on the view. That is under the 900-call warning in every view
+tested, but high for phones. The next step would be merging static yard geometry.
+
+**Low confidence.** Everything was checked in headless Chromium with SwiftShader (about 4 FPS, software
+rendering, so the governor drops to low tier there). Frame times on a real GPU have not been measured.

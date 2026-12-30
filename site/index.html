@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cthulhu's Locker</title>
 <meta name="claude:search" content="Marketing website for Cthulhu's Locker, a prototype maintenance and decision platform for complex systems such as naval ships, aerospace fleets and critical infrastructure. The prototype uses sample data and scripted rules; an on-device language model is planned. Scrolling flies a 3D camera from the horizon over an aircraft carrier, down through its hangar and machinery, under the hull to a giant octopus in the deep, and back up beside an unmanned vessel. Below are a data pipeline, digital twin showcase, sector cards and a case study.">
-<script src="journey/journey.js?v=3" defer></script>
+<script src="app/render-core.js?v=1" defer></script>
+<script src="journey/journey.js?v=4" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800;125,800&family=Cinzel:wght@700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -532,19 +533,22 @@ document.querySelectorAll('[data-n]').forEach(el=>cio.observe(el));
   const M=[['Catapults','52%','#e9bf55',[112,21,2],1],['Arresting gear','57%','#e9bf55',[-122,21,-12],1],['Weapons elevators','38%','#ff8b7a',[4,21,-22],1],['Radar and combat systems','86%','#2fd08a',[-43,45,31],1],
    ...['Technical manual, chapter 6','Cable wear card A-112','Fleet report on cable fatigue','A sailor\'s tip: the gauge reads 3% high in rain'].map((t,i)=>[t,'','#6df0bd',j.sources()[i],5])];
   $('#tmarks').innerHTML=M.map(m=>`<div class="hc" style="--c:${m[2]}"><span><b>${m[0]}</b> ${m[1]}</span><i></i></div>`).join('');const el=[...$('#tmarks').children];
-  let mx=0,my=0,tx=0,ty=0,last=performance.now(),t=0,vis=true,slow=0,n=0;
+  // Fixed-step easing (scroll position, pointer lean) and one render per display frame; see app/render-core.js.
+  // Instead of the old "drop resolution after slow frames", the quality governor moves between tiers (pixel ratio).
+  let mx=0,my=0,tx=0,ty=0,t=0,vis=true;const RC=window.RenderCore;
   if(matchMedia('(hover:hover)').matches)addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1},{passive:true});
   new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(stage);
-  const frame=now=>{if(!J)return;requestAnimationFrame(frame);const gap=now-last;last=now;if(!vis||document.hidden)return;const dt=Math.min(.05,gap/1000);t+=dt;
-   cur+=(place()-cur)*(1-Math.exp(-dt*5.5));mx+=(tx-mx)*(1-Math.exp(-dt*3));my+=(ty-my)*(1-Math.exp(-dt*3));
+  const gov=RC.QualityGovernor({start:small?'medium':'high',apply:q=>{dpr=Math.min(devicePixelRatio,q.pixelRatio,small?1.5:2);size()}});
+  const stats=RC.Stats({info:{get render(){return j.stats}}},()=>gov.tier);
+  const update=dt=>{t+=dt;cur+=(place()-cur)*(1-Math.exp(-dt*5.5));mx+=(tx-mx)*(1-Math.exp(-dt*3));my+=(ty-my)*(1-Math.exp(-dt*3))};
+  const render=(a,dt)=>{if(!J){loop.stop();return}
    j.seek(cur);j.render(t,mx,my);paint(cur);cover.style.opacity=j.cover;
    const h=Math.round(j.height);depth.textContent=h>=0?`${h} m above water`:`${-h} m below water`;
-   const W=stage.clientWidth;M.forEach((m,i)=>{const p=j.project(m[3]),o=p.on&&Math.abs(cur-m[4])<.22&&p.x>W*.36&&p.x<W-150;el[i].style.opacity=o?1:0;if(o)el[i].style.transform=`translate(${p.x}px,${p.y}px) translate(-50%,-100%)`});
-   // drop resolution, never frames: after a second of slow frames, render fewer pixels
-   if(gap<250){slow+=gap;if(++n===50){if(slow/n>27&&dpr>.8){dpr=Math.max(.8,dpr*.8);size()}n=slow=0}}};
-  requestAnimationFrame(frame);trip.classList.add('live')};
+   const W=stage.clientWidth;for(let i=0;i<M.length;i++){const m=M[i],p=j.project(m[3]),o=p.on&&Math.abs(cur-m[4])<.22&&p.x>W*.36&&p.x<W-150;el[i].style.opacity=o?1:0;if(o)el[i].style.transform=`translate(${p.x}px,${p.y}px) translate(-50%,-100%)`}
+   gov.sample(dt);stats.frame(dt)};
+  const loop=RC.FixedLoop({update,render,isActive:()=>vis&&!document.hidden});loop.start();trip.classList.add('live')};
  paint(place());
- if(reduce||navigator.connection?.saveData)useStills();else addEventListener('load',()=>window.THREE&&window.Journey?start():useStills());
+ if(reduce||navigator.connection?.saveData)useStills();else addEventListener('load',()=>window.THREE&&window.Journey&&window.RenderCore?start():useStills());
 }
 
 /* active nav */

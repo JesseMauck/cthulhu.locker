@@ -24,9 +24,9 @@
     drawCallWarn: 900,             // above this, ?stats shows the draw-call count in amber
     // Quality tiers, best first. The governor steps down one tier when frames run slow, and back up when they are fast.
     tiers: [
-      { name: 'high',   pixelRatio: 2,    shadowMap: 4096, softShadows: true,  seaHz: 30, sparks: 1,   rimLight: true,  journeyShadows: true },
-      { name: 'medium', pixelRatio: 1.5,  shadowMap: 2048, softShadows: true,  seaHz: 20, sparks: 0.6, rimLight: true,  journeyShadows: false },
-      { name: 'low',    pixelRatio: 1,    shadowMap: 1024, softShadows: false, seaHz: 10, sparks: 0.3, rimLight: false, journeyShadows: false },
+      { name: 'high',   pixelRatio: 2,    shadowMap: 4096, seaHz: 30, sparks: 1,   rimLight: true },
+      { name: 'medium', pixelRatio: 1.5,  shadowMap: 2048, seaHz: 20, sparks: 0.6, rimLight: true },
+      { name: 'low',    pixelRatio: 1,    shadowMap: 1024, seaHz: 10, sparks: 0.3, rimLight: false },
     ],
   });
 
