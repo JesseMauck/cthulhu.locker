@@ -683,7 +683,7 @@
     HD.models = {};
     const loadModels = async () => {
       const M = ctx.models; if (!M) return;
-      if (!T.GLTFLoader) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'; s.onload = res; s.onerror = rej; document.head.append(s) });
+      if (!T.GLTFLoader) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'vendor/three-0.128.0.GLTFLoader.js'; s.onload = res; s.onerror = rej; document.head.append(s) });
       const ld = new T.GLTFLoader(), maxAniso = Math.min(8, R.capabilities.getMaxAnisotropy());
       const get = name => new Promise((res, rej) => ld.load('models/' + name + '.glb?v=1', g => {
         const root = g.scene; root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const m = o.material;

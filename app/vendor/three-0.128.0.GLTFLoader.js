@@ -1,4 +1,3 @@
-/* three.js r128 examples/js/loaders/GLTFLoader.js, unmodified. MIT licence: see three.LICENSE. */
 ( function () {
 
 	class GLTFLoader extends THREE.Loader {
