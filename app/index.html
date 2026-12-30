@@ -972,9 +972,19 @@ V.bridge=()=>{
  </div>`;
 };
 const SHORT={ELEC:'Zonal electrical',AUX:'PAWDS and LOX',PROP:'Propulsion',FUEL:'JP-5 fuel',WELV:'AWE elevators',ARR:'AAG',LCH:'EMALS',VCHT:'VCHT sewage',DECK:'F-35C deck mods',HAB:'Laundry and berthing',CMB:'Combat systems',AELV:'Aircraft elevators'};
+// Labels sit in one row above and one below the ship, joined to their dots by leader lines: most systems share the aft third, so labels beside the dots collide.
+function labelRow(row,x0,x1){
+ const GAP=12,L=row.slice().sort((a,b)=>a.x-b.x).map(a=>({a,w:Math.max(44,SHORT[a.id].length*8.6)}));
+ let edge=x0;for(const l of L){l.x=Math.max(edge+l.w/2,l.a.x);edge=l.x+l.w/2+GAP}
+ edge=x1;for(const l of L.slice().reverse()){l.x=Math.min(edge-l.w/2,l.x);edge=l.x-l.w/2-GAP}
+ return L;
+}
 function carrier(){
- const hs=S.assets.filter(a=>a.p==='CVN-78').map(a=>{const l=low(a)[1],c=hcol(l);const right=a.x>400;return `<g class="hot" tabindex="0" role="button" aria-label="${esc(a.name)} ${l}%" data-act="asset:${a.id}">${l<50?`<circle class="pulse" cx="${a.x}" cy="${a.y}" r="14" fill="${c}"/>`:''}<circle class="r" cx="${a.x}" cy="${a.y}" r="9" fill="${c}" stroke="#03080a" stroke-width="2"/><text x="${a.x}" y="${a.y>150?a.y+28:a.y-30}" text-anchor="middle" fill="#e9f2f0" font-size="15" font-weight="700">${esc(SHORT[a.id])}</text><text x="${a.x}" y="${a.y>150?a.y+43:a.y-15}" text-anchor="middle" fill="${c}" font-size="14" font-weight="700">${l}%</text></g>`}).join('');
- return `<svg viewBox="20 25 775 205" role="img" aria-label="Top-down schematic of a notional aircraft carrier with system status">
+ const byY=S.assets.filter(a=>a.p==='CVN-78').sort((a,b)=>a.y-b.y),half=Math.ceil(byY.length/2);
+ const rows=[[byY.slice(0,half),-8,14],[byY.slice(half),236,220]].flatMap(([r,ty,ly])=>labelRow(r,24,791).map(l=>({...l,ty,ly})));
+ const lines=rows.map(({a,x,ly})=>`<path d="M${x} ${ly}L${a.x} ${a.y}" stroke="#93a7a9" stroke-width="1.2" opacity=".75"/>`).join('');
+ const hs=lines+rows.map(({a,x,ty})=>{const l=low(a)[1],c=hcol(l);return `<g class="hot" tabindex="0" role="button" aria-label="${esc(a.name)} ${l}%" data-act="asset:${a.id}">${l<50?`<circle class="pulse" cx="${a.x}" cy="${a.y}" r="14" fill="${c}"/>`:''}<circle class="r" cx="${a.x}" cy="${a.y}" r="9" fill="${c}" stroke="#03080a" stroke-width="2"/><text x="${x}" y="${ty}" text-anchor="middle" fill="#e9f2f0" font-size="15" font-weight="700">${esc(SHORT[a.id])}</text><text x="${x}" y="${ty+16}" text-anchor="middle" fill="${c}" font-size="14" font-weight="700">${l}%</text></g>`}).join('');
+ return `<svg viewBox="20 -26 775 306" role="img" aria-label="Top-down schematic of a notional aircraft carrier with system status">
  <defs><linearGradient id="dk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a40"/><stop offset="1" stop-color="#1b272b"/></linearGradient></defs>
  <path d="M0 150q40-8 80 0t80 0" stroke="#164257" fill="none" opacity=".7"/><path d="M0 170q30-6 60 0t60 0" stroke="#164257" fill="none" opacity=".5"/>
  <path d="M30 150 L70 186 L560 196 L700 176 L780 140 L720 108 L600 96 L300 82 L150 38 L60 48 L44 92 Z" fill="url(#dk)" stroke="#4a5d63" stroke-width="2"/>
@@ -983,7 +993,7 @@ function carrier(){
  <path d="M560 118 L765 136" stroke="#3a9ee6" stroke-width="3" opacity=".8"/><path d="M560 146 L765 146" stroke="#3a9ee6" stroke-width="3" opacity=".8"/>
  <rect x="470" y="182" width="78" height="22" rx="3" fill="#0e1b1f" stroke="#62777b"/><rect x="560" y="196" width="40" height="12" fill="#13252a" stroke="#62777b"/><rect x="250" y="190" width="40" height="12" fill="#13252a" stroke="#62777b"/>
  <circle cx="430" cy="132" r="16" fill="none" stroke="#93a7a9" stroke-dasharray="3 3"/><circle cx="250" cy="150" r="16" fill="none" stroke="#93a7a9" stroke-dasharray="3 3"/><circle cx="340" cy="170" r="16" fill="none" stroke="#93a7a9" stroke-dasharray="3 3"/>
- <text x="760" y="104" fill="#62777b" font-size="11" text-anchor="end">Bow</text><text x="30" y="210" fill="#62777b" font-size="11">Stern · dashed rings are below deck</text>
+ <text x="760" y="104" fill="#62777b" font-size="11" text-anchor="end">Bow</text><text x="30" y="274" fill="#62777b" font-size="11">Stern · dashed rings are below deck</text>
  ${hs}</svg>`;
 }
 function drawChart(){
