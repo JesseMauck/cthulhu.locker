@@ -10,7 +10,8 @@ Domain: `cthulhu.locker`
 
 | Path | What it is |
 | --- | --- |
-| `app/index.html` | The web app prototype (single self-contained page). |
+| `app/index.html` | The web app prototype: the page, its styles and most of its code. |
+| `app/codes.js` | The Codes and specs library, the first section split out of the page. A plain ES module with no build step. Browsers cache scripts for a week, so raise `?v=` on its import in `app/index.html` when it changes. |
 | `site/index.html` | Marketing website: a scroll-driven 3D journey through the ship, then the product sections. |
 | `site/journey/` | The journey's 3D scene and camera route (`journey.js`, on the pinned three.js in `app/vendor/`) and one still per stop (`0.webp` to `6.webp`), shown for reduced motion, data saver or no WebGL. Browsers cache scripts for a week, so raise `?v=` in `site/index.html` when `journey.js` changes. |
 | `site/img/` | Screenshots of the app used on the website (WebP). |
@@ -57,5 +58,5 @@ App state is kept in the browser's `localStorage` (key `cthulhuos.v8`).
 ## Next steps
 
 - Move the rest of the app's sample data (work requests, contracts, integrations, sensors) onto the database.
-- Split `app/index.html` into modules once the backend lands.
+- Keep splitting `app/index.html` into modules, one section at a time (Codes and specs is done).
 - Real Navy data (CUI and above) requires an accredited environment (DoD IL4/IL5 or higher); the commercial stack above is for sample data only.
