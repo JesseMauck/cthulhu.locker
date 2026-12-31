@@ -1510,7 +1510,7 @@ async function twinInit(){
   if(!THREE.OrbitControls)await loadScript('vendor/three-0.128.0.OrbitControls.js');
   if(!window.RenderCore)await loadScript('render-core.js?v=1');
   // HD layer: physical sky and the high-definition ship (optional: the twin still works without them)
-  await Promise.all([THREE.Sky||loadScript('vendor/three-0.128.0.Sky.js').catch(()=>{}),window.TwinHD||loadScript('twin-hd.js?v=3').catch(()=>{})]);
+  await Promise.all([THREE.Sky||loadScript('vendor/three-0.128.0.Sky.js').catch(()=>{}),window.TwinHD||loadScript('twin-hd.js?v=4').catch(()=>{})]);
   $('#twload').textContent='Building the shipyard…';await new Promise(r=>setTimeout(r,30));
   TW.api=buildTwin();TW.api.setMode(TW.mode);TW.ready=true;$('#twload').remove();
  }catch(e){console.error(e);TW.failed=true;const l=$('#twload');if(l)l.innerHTML=`<div style="max-width:720px;width:100%"><p style="margin:0 0 8px">3D view is unavailable in this browser, so here is the schematic.</p>${carrier()}</div>`}
@@ -1600,7 +1600,12 @@ function buildTwin(){
  const ramp=box(40,1.5,22,conc,222,-.4,240,false);ramp.rotation.z=-.14;
  box(400,25,900,M('#6c7a5a',.95,0),2300,8,-1200,false);
  const seaGeo=new T.PlaneGeometry(2600,3200,110,130);seaGeo.rotateX(-Math.PI/2);seaGeo.translate(205+1300,0,0);
- const sea=new T.Mesh(seaGeo,M('#1b4a5c',.14,.05));sea.receiveShadow=true;sc.add(sea);
+ /* sea: dark water, wind ripples from a tileable normal map (seeded, integer wave numbers so it wraps), scrolled in update().
+    Reflections come from the sky environment, so fresnel brightening toward the horizon is physical, not painted. */
+ const rip=(()=>{const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),W=[];for(let i=0;i<24;i++){const k=2+i*.7,an=rnd()*6.283;W.push([Math.round(Math.cos(an)*k),Math.round(Math.sin(an)*k),rnd()*6.283,.6/(1+i*.3)])}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let dx=0,dy=0;for(const [kx,ky,ph,a] of W){const th=6.2832*(kx*x+ky*y)/N+ph,cv=Math.cos(th)*a;dx+=cv*kx;dy+=cv*ky}const l=1/Math.sqrt(dx*dx*.0025+dy*dy*.0025+1),o=(y*N+x)*4;im.data[o]=128+127*(-dx*.05*l);im.data[o+1]=128+127*(-dy*.05*l);im.data[o+2]=255*l;im.data[o+3]=255}
+  g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(220,270);return t})();
+ const sea=new T.Mesh(seaGeo,M('#0b2630',.09,0,{normalMap:rip,normalScale:new T.Vector2(.45,.45),envMapIntensity:1.15}));sea.receiveShadow=true;sc.add(sea);
  const sp=seaGeo.attributes.position,sx=new Float32Array(sp.count),sz=new Float32Array(sp.count);for(let i=0;i<sp.count;i++){sx[i]=sp.getX(i);sz[i]=sp.getZ(i)}
  /* lanes */
  const lane=new T.MeshBasicMaterial({color:'#e0b52a'});[[-150,-60,0,240,.5],[-150,60,0,240,.5],[60,-100,90,0,.5]].forEach(([x,z,ang,len])=>{});
@@ -1609,7 +1614,7 @@ function buildTwin(){
  const keel=x=>x<-120?-12+(-120-x)*.17:x>100?-12+(x-100)*.22:-12;
  const hw=x=>{let w=20;if(x>70){const t=Math.min((x-70)/102,1);w=20*(1-Math.pow(t,1.7))+.4}if(x<-140)w=20-(-140-x)*.1;return w};
  const sec=x=>{const w=hw(x),k=keel(x),bf=x>50?Math.max(.08,1-(x-50)/95):x<-130?.7:1;const b=w*.82*bf,kb=w*.42*bf;const P=[[17.5,w],[6,w*.99],[-1,w*.96],[-6,w*.9],[k+3,b],[k,kb]];return [...P.map(([y,z])=>[y,-z]),...P.reverse().map(([y,z])=>[y,z])]};
- function loft(xs,secf,colf){const pos=[],col=[],idx=[],uv=[];let n=0;const x0=xs[0],xL=xs[xs.length-1]-x0;xs.forEach(x=>{const s=secf(x);n=s.length;s.forEach(([y,z])=>{pos.push(x,y,z);uv.push((x-x0)/xL,(y+14)/32);const c=colf(x,y,z);col.push(c.r,c.g,c.b)})});
+ function loft(xs,secf,colf){const pos=[],col=[],idx=[],uv=[];let n=0;const x0=xs[0],xL=xs[xs.length-1]-x0;xs.forEach(x=>{const s=secf(x);n=s.length;s.forEach(([y,z])=>{pos.push(x,y,z);uv.push((x-x0)/xL,(y+14)/32);const c=colf(x,y,z).convertSRGBToLinear();col.push(c.r,c.g,c.b)})});/* hex colours are sRGB; vertex colours are read as linear */
   for(let i=0;i<xs.length-1;i++)for(let j=0;j<n-1;j++){const a=i*n+j,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d)}
   [[0,1],[xs.length-1,-1]].forEach(([si])=>{const base=si*n,cx=xs[si];let cy=0;for(let j=0;j<n;j++)cy+=pos[(base+j)*3+1];cy/=n;const ci=pos.length/3;pos.push(cx,cy,0);uv.push(0,0);const c=colf(cx,cy,0);col.push(c.r,c.g,c.b);for(let j=0;j<n-1;j++)idx.push(ci,base+j,base+j+1)});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
@@ -1688,8 +1693,10 @@ function buildTwin(){
  const pc=[portal(60,-58,0),portal(150,58,Math.PI),portal(330,-120,-.6)];
  /* containers */
  const pal=['#8b3a2e','#2f5d7c','#6f7b3a','#b7772d','#5a5f66','#9a9a8f','#7a2f3f','#3e6b63'];
- const cn=new T.InstancedMesh(new T.BoxGeometry(12,2.6,2.4),M('#ffffff',.7,.3),900);let ci=0;
- for(let x=-170;x<=100;x+=13)for(let z=-95;z>=-215;z-=3){if(rnd()<.12)continue;const st=1+Math.floor(rnd()*4);for(let k=0;k<st;k++){dm.position.set(x,4.3+k*2.6,z);dm.scale.set(1,1,1);dm.rotation.set(0,0,0);dm.updateMatrix();cn.setMatrixAt(ci,dm.matrix);cn.setColorAt(ci,C(pal[(rnd()*pal.length)|0]));ci++}}
+ /* containers: corrugated sides (bump map, about 30 ribs a side) so they read as steel boxes, not blocks */
+ const corr=(()=>{const c=document.createElement('canvas');c.width=64;c.height=4;const g=c.getContext('2d');for(let x=0;x<64;x++){const v=128+Math.round(110*Math.sin(x/64*Math.PI*2));g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,0,1,4)}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(30,1);return t})();
+ const cn=new T.InstancedMesh(new T.BoxGeometry(12,2.6,2.4),M('#ffffff',.72,.35,{bumpMap:corr,bumpScale:.06}),900);let ci=0;
+ for(let x=-170;x<=100;x+=13)for(let z=-95;z>=-215;z-=3){if(rnd()<.12)continue;const st=1+Math.floor(rnd()*4);for(let k=0;k<st;k++){dm.position.set(x,4.3+k*2.6,z);dm.scale.set(1,1,1);dm.rotation.set(0,0,0);dm.updateMatrix();cn.setMatrixAt(ci,dm.matrix);cn.setColorAt(ci,C(pal[(rnd()*pal.length)|0]).convertSRGBToLinear())/* instance colours are linear: unconverted hex read as pastel */;ci++}}
  cn.count=ci;cn.castShadow=cn.receiveShadow=true;sc.add(cn);
  for(let i=0;i<6;i++){const c=new T.Mesh(new T.CylinderGeometry(1.2,1.2,14,12),steel);c.rotation.z=Math.PI/2;c.position.set(230+i*12,4.5,-126);add(c);box(4,3,4,M('#4c5a63',.6,.4),230+i*12,4.5,-140)}
  box(140,26,100,M('#8f989c',.7,.4),-350,16,-210);box(140,3,100.4,M('#1f5f7a',.6,.3),-350,22,-210);
@@ -1710,7 +1717,7 @@ function buildTwin(){
  const by=new T.InstancedMesh(new T.CylinderGeometry(.7,1,2,10),M('#f08a24',.5,.1),40);let bn=0;for(let x=260;x<=420;x+=32)for(let z=150;z<=290;z+=35){dm.position.set(x,.6,z);dm.updateMatrix();by.setMatrixAt(bn++,dm.matrix)}by.count=bn;sc.add(by);
  for(const [x,z] of [[250,140],[430,140],[250,300],[430,300],[340,135],[340,305]]){box(.8,14,.8,steel,x,5,z);box(2,.4,2,M('#5fe0ff',.3,0,{emissive:'#5fe0ff',emissiveIntensity:1.5}),x,12,z,false)}
  /* wake foam: one instanced draw call (was 40 meshes, 40 materials). Additive blending, so the fade lives in the instance colour */
- const FOAM_N=40,foamG=new T.CircleGeometry(1.4,10);foamG.rotateX(-Math.PI/2);const foam=new T.InstancedMesh(foamG,new T.MeshBasicMaterial({color:'#ffffff',transparent:true,blending:T.AdditiveBlending,depthWrite:false}),FOAM_N);foam.frustumCulled=false;{const c=new T.Color();for(let i=0;i<FOAM_N;i++){c.setScalar(.5*(1-i/FOAM_N));foam.setColorAt(i,c)}}sc.add(foam);
+ const FOAM_N=40,foamG=new T.CircleGeometry(1.4,10);foamG.rotateX(-Math.PI/2);const foam=new T.InstancedMesh(foamG,new T.MeshBasicMaterial({color:'#ffffff',transparent:true,blending:T.AdditiveBlending,depthWrite:false}),FOAM_N);foam.frustumCulled=false;{const c=new T.Color();for(let i=0;i<FOAM_N;i++){c.setScalar(.26*(1-i/FOAM_N));foam.setColorAt(i,c)}/* additive: .26 matches the old .5 opacity over dark water */}sc.add(foam);
  /* AGVs */
  const agvs=[0,1,2,3].map(i=>{const g=new T.Group();sc.add(g);const b=new T.Mesh(new T.BoxGeometry(7,1.2,3.4),yel);b.position.y=3.8;b.castShadow=true;g.add(b);const ld=new T.Mesh(new T.BoxGeometry(5,2.5,3),M('#6c757a',.6,.5));ld.position.y=6;ld.castShadow=true;g.add(ld);return g});
  const agvPath=t=>{const L=[[-185,-70],[140,-70],[140,-140],[-185,-140]];const per=[325,70,325,70],tot=790;let d=((t%tot)+tot)%tot;for(let i=0;i<4;i++){if(d<=per[i]){const a=L[i],b=L[(i+1)%4],f=d/per[i];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(-(b[1]-a[1]),b[0]-a[0])]}d-=per[i]}return [0,0,0]};
@@ -2072,6 +2079,7 @@ function buildTwin(){
   hcr.forEach((g,i)=>g.position.x=(i?-130:-210)+Math.sin(t*.15+i)*25);
   cable.scale.y=1+Math.sin(t*.3)*.15;hook.position.y=40-Math.sin(t*.3)*3;crate.position.y=hook.position.y-5;
   fmats.forEach(m=>m.map.offset.x-=dt*.8);
+  rip.offset.x+=dt*.004;rip.offset.y+=dt*.0027;
   // camera: one owner per state
   const HD=window.TwinHD;if(HD?.walking)CAM.to('walk');else if(fl)CAM.to('fly');else CAM.to('orbit');
   if(HD?.ready)(HD.update||HD.tick)(dt);

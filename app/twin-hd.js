@@ -95,13 +95,13 @@
       const tm = sstep(.6, .7, tyre[i]) * .45;                    // rubber scuffs, streaked fore-aft
       const om = sstep(.66, .74, oil[i]);                            // fuel / hydraulic stain
       const sm = sstep(.68, .78, salt[i]) * (1 - om);                // salt crust in pores
-      let v = .23 + (tone[i] - .5) * .05 + (g - .4) * .06 + worn * .07;
+      let v = .135 + (tone[i] - .5) * .04 + (g - .4) * .05 + worn * .05;
       let r = v, gg = v * 1.01, b = v * 1.04;
       r = r * (1 - tm * .45); gg = gg * (1 - tm * .45); b = b * (1 - tm * .43);
       r = r * (1 - om * .38) + om * .012; gg = gg * (1 - om * .40); b = b * (1 - om * .44);
-      r += sm * .09; gg += sm * .09; b += sm * .085;
+      r += sm * .03; gg += sm * .03; b += sm * .028;
       alb[i * 3] = sat(r); alb[i * 3 + 1] = sat(gg); alb[i * 3 + 2] = sat(b);
-      rough[i] = sat(.93 - worn * .22 - tm * .12 - om * .42 + sm * .05 - (1 - g) * .04);
+      rough[i] = sat(.93 - worn * .06 - tm * .05 - om * .2 + sm * .05 - (1 - g) * .04); // fuel stains are satin, not mirrors: at eye level the old values flashed white
     }
     await tick();
     const hb = blur(h, N, 3);
@@ -135,7 +135,7 @@
       const bare = sstep(.82, .9, chips[i] * .6 + chip2[i] * .4 + hazMask * .12);
       r = r * (1 - chip) + chip * (.36 * (1 - bare) + .2 * bare); g = g * (1 - chip) + chip * (.24 * (1 - bare) + .19 * bare); b = b * (1 - chip) + chip * (.2 * (1 - bare) + .18 * bare);
       r = r * (1 - weep * .35) + weep * .26; g = g * (1 - weep * .42) + weep * .16; b = b * (1 - weep * .5) + weep * .1;
-      r += sm * .12; g += sm * .12; b += sm * .11;
+      r += sm * .045; g += sm * .045; b += sm * .042;
       alb[i * 3] = sat(r); alb[i * 3 + 1] = sat(g); alb[i * 3 + 2] = sat(b);
       rough[i] = sat(.58 + (mott[i] - .5) * .12 + chip * .18 - bare * .25 + weep * .15 + sm * .2 + bead * .08);
       metal[i] = bare * .75;
@@ -172,6 +172,35 @@
     s.vertexShader = 'varying vec3 vYw;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vYw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = 'varying vec3 vYw;\nfloat yh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\nfloat yn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(yh(i),yh(i+vec2(1,0)),f.x),mix(yh(i+vec2(0,1)),yh(i+vec2(1,1)),f.x),f.y);}\n' +
       s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 w = vYw.xz; float m = yn(w*.011)*.55 + yn(w*.043)*.3 + yn(w*.17)*.15; float st = smoothstep(.70,.86, yn(w*.021+11.)); float dr = smoothstep(.6,.9, yn(w*.006+3.)); diffuseColor.rgb *= mix(.78, 1.14, m) * (1. - st*.22) * mix(1., .86, dr); }');
+  };
+
+  /* Hull paint scheme, drawn per pixel instead of from the loft's vertex colours (its rows are metres apart, so
+   * the old boot-top smeared over several metres). Heights are the hull's own Y in metres, design waterline at 0:
+   * red-oxide anti-fouling below -1.2 m, black boot-top from -1.2 to +1.0 m, haze grey above. On top of that:
+   * rust runoff streaks under the deck edge and scuppers, a faint scum line above the boot-top, and fouling mottle
+   * on the bottom. Colours are linear-light. */
+  const HULL_PAINT = { boot: [-1.2, 1.0], grey: [.182, .210, .228], black: [.011, .012, .014], red: [.20, .034, .024] };
+  const hullShader = s => {
+    const P = HULL_PAINT, v3 = c => `vec3(${c.map(x => x.toFixed(3)).join(',')})`;
+    s.vertexShader = 'varying vec3 vHo;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vHo = position;');
+    s.fragmentShader = 'varying vec3 vHo;\nfloat hh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\nfloat hn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}\n' +
+      s.fragmentShader.replace('#include <color_fragment>', `{
+  float y = vHo.y, x = vHo.x, e = fwidth(y) * 1.5 + .02;
+  float above = smoothstep(${P.boot[1].toFixed(2)} - e, ${P.boot[1].toFixed(2)} + e, y), below = 1. - smoothstep(${P.boot[0].toFixed(2)} - e, ${P.boot[0].toFixed(2)} + e, y);
+  vec3 c = mix(${v3(P.black)}, ${v3(P.grey)}, above);
+  c = mix(c, ${v3(P.red)} * mix(.8, 1.1, hn(vec2(x * .35, y * .6))), below);
+  // runoff: thin vertical streaks hanging from the deck edge, longer and browner every few frames
+  float col = hn(vec2(x * 1.7, 0.)), len = mix(3., 14., hn(vec2(x * .23, 5.)));
+  float top = 17.5, k = clamp((top - y) / len, 0., 1.);
+  float streak = smoothstep(.62, .9, col) * (1. - k) * above;
+  c = mix(c, c * vec3(.62, .55, .48), streak * .8);
+  // broad weathering: paint is never one flat grey from bow to stern
+  c *= mix(.86, 1.08, hn(vec2(x * .045, y * .09)));
+  // scum line just above the boot-top
+  float scum = exp(-pow((y - ${P.boot[1].toFixed(2)} - .25) / .22, 2.)) * above;
+  c = mix(c, vec3(.05, .055, .04), scum * .5);
+  diffuseColor.rgb *= c / ${v3(P.grey)} * .9;
+}`);
   };
 
   /* ---- PBR set 3: welded bar grating for catwalks (alpha-tested). Tile = 1 m. */
@@ -529,6 +558,7 @@
     /* ---------- 7. hull: world-scale paint UVs over the existing loft (shape unchanged) */
     { const g = ctx.hull.geometry, P = g.attributes.position, uv = g.attributes.uv;
       for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / 2, P.getY(i) / 2); uv.needsUpdate = true; withUV2(g);
+      paintHull.vertexColors = false; paintHull.color.setRGB(...HULL_PAINT.grey); paintHull.onBeforeCompile = hullShader; paintHull.extensions = { derivatives: true }; paintHull.needsUpdate = true;
       ctx.hull.material = paintHull; ctx.orig.set(ctx.hull, paintHull);
       // hull uses 8 m plate tiles: UVs are in half-metres against a 4 m tile, i.e. 8 m per repeat
     }

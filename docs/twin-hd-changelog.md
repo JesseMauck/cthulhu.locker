@@ -176,3 +176,21 @@ tested, but high for phones. The next step would be merging static yard geometry
 
 **Low confidence.** Everything was checked in headless Chromium with SwiftShader (about 4 FPS, software
 rendering, so the governor drops to low tier there). Frame times on a real GPU have not been measured.
+
+## Realism pass (December 31)
+
+Before and after pictures from matching camera angles are in the project's `twin-hd/realism/` folder.
+
+- **Hull paint.** The paint is now drawn per pixel, not from the loft's vertex colours. Those vertex rows were
+  metres apart, so the boot-top used to smear into a pink gradient. The hull now has red-oxide anti-fouling
+  below −1.2 m, a crisp black boot-top from −1.2 to +1.0 m, and haze grey above. On top of that are runoff
+  streaks under the deck edge, broad tonal weathering and a faint scum line. The heights are representative.
+- **Deck.** The non-skid is darker, as the real coating is. Fuel stains are satin rather than mirror-like,
+  so they no longer flash white at eye level. The salt crust is quieter, so the 3 m tile doesn't repeat visibly.
+- **Paint texture.** The salt blotches were toned down, so they no longer read as white camouflage.
+- **Colour management.** Container instance colours and loft vertex colours are now converted from sRGB to
+  linear. Unconverted, they had read as pastel. Containers also got corrugated steel sides from a bump map.
+- **Sea.** Dark water with wind ripples from a seeded, tileable normal map that drifts slowly. Reflections and
+  fresnel come from the sky environment. Wake foam was re-balanced for additive blending.
+- **Cost.** No new meshes or draw calls (625 against 624 at the aerial overview). One small canvas texture each
+  for the sea and the container ribs.
