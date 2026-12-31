@@ -102,7 +102,7 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
 
-  function create({ canvas, small = false, onLost }) {
+  function create({ canvas, small = false, onLost, models = 'app/models/' }) {
     const T = window.THREE;
     const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
@@ -117,6 +117,18 @@
     const painted = std({ vertexColors: true, roughness: .62, metalness: .25, side: T.DoubleSide });
     const metal = std({ vertexColors: true, roughness: .34, metalness: .8 });
     const lamp = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    // Wear in world space, so it never tiles and needs no UVs: `grime` adds rust weeps and salt streaks that
+    // run down vertical steel and a mottled tone; `nonskid` adds coating grain, tyre-polished bands and stains
+    // to the flight deck at a scale the 4K deck texture cannot hold up close.
+    const wearShader = (kind, prev) => sh => {
+      if (prev) prev(sh);
+      sh.vertexShader = 'varying vec3 vWw;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\n vWw = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;\n#else\n vWw = (modelMatrix * vec4(transformed, 1.)).xyz;\n#endif');
+      const body = kind === 'grime'
+        ? '{ vec3 w = vWw; float t = vn(w.xz * .35 + w.y * .05) * .55 + vn(vec2(w.x + w.z, w.y) * 1.7) * .45; float run = smoothstep(.62, .9, vn(vec2((w.x - w.z) * 1.3, w.y * .09))) * smoothstep(.55, .75, vn(vec2((w.x + w.z) * .21, 3.))); diffuseColor.rgb *= mix(.86, 1.06, t); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.82, .66, .52), run * .55); }'
+        : '{ vec2 w = vWw.xz; float g = vn(w * 9.) * .5 + vn(w * 31.) * .5; float b = vn(vec2(w.x * .05, w.y * .9)); float st = smoothstep(.68, .84, vn(w * .23 + 5.)); diffuseColor.rgb *= mix(.9, 1.08, g) * mix(1., .78, st) * mix(.95, 1.07, smoothstep(.4, .8, b)); }';
+      sh.fragmentShader = 'varying vec3 vWw;\n' + NOISE + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + body);
+    };
+    painted.onBeforeCompile = wearShader('grime'); metal.onBeforeCompile = wearShader('grime');
 
     /* ---------------------------------------------------------- lights */
     const hemi = new T.HemisphereLight('#8fc0cc', '#0d1c20', .6), rim = new T.DirectionalLight('#ffb98a', 1.3), key = new T.DirectionalLight('#9fd0dc', .5);
@@ -188,7 +200,18 @@
     const shellTex = tex(1024, 512, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * .05})`; g.fillRect(rnd() * w, rnd() * h, 4, 2) } g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.5; for (let x = 0; x < w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke() } for (let y = 0; y < h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke() } for (let i = 0; i < 70; i++) { const x = rnd() * w, y = rnd() * h * .8, l = 20 + rnd() * 120, a = g.createLinearGradient(0, y, 0, y + l); a.addColorStop(0, 'rgba(96,52,28,.34)'); a.addColorStop(1, 'rgba(96,52,28,0)'); g.fillStyle = a; g.fillRect(x, y, 1 + rnd() * 3, l) } }, [1, 1]);
     const hullGeo = loft(T, xs, ringAt, y => y > .795 ? '#6d797e' : y > -.705 ? '#111518' : '#5b201c', (xa, xb, ya, yb, z) => !(z > 0 && xa >= DOOR.x0 - .01 && xb <= DOOR.x1 + .01 && Math.min(ya, yb) >= 7.5 && Math.max(ya, yb) <= 15.7));
     { const P = hullGeo.attributes.position, uv = []; for (let i = 0; i < P.count; i++) uv.push(P.getX(i) / 32, P.getY(i) / 16); hullGeo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)) }
-    ship.add(new T.Mesh(hullGeo, std({ vertexColors: true, map: shellTex, roughness: .58, metalness: .3, side: T.DoubleSide })));
+    // Plate seams and weld beads as a bump map, and a roughness map where rust weeps and salt streaks run
+    // matte down the side: same 32 m x 16 m tile as the colour, so seams line up with the painted panel lines.
+    const shellBump = tex(1024, 512, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 26000; i++) { const v = 110 + rnd() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v},.25)`; g.fillRect(rnd() * w, rnd() * h, 2, 2) }
+      const seam = (x0, y0, x1, y1) => { g.lineCap = 'round'; g.strokeStyle = 'rgba(40,40,40,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = 'rgba(220,220,220,.85)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0 - 1.5); g.lineTo(x1, y1 - 1.5); g.stroke() };
+      for (let x = 0; x <= w; x += 128) seam(x, 0, x, h); for (let y = 0; y <= h; y += 64) seam(0, y, w, y);
+      for (let x = 32; x < w; x += 64) for (let y = 0; y < h; y += 64) { g.fillStyle = 'rgba(150,150,150,.5)'; g.fillRect(x, y + 2, 3, 60) } // internal stiffener lines show faintly through the plate
+    }, [1, 1]); shellBump.encoding = T.LinearEncoding;
+    const shellRough = tex(512, 256, (g, w, h) => { g.fillStyle = '#8f8f8f'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 90; i++) { const x = rnd() * w, y = rnd() * h * .7, l = 20 + rnd() * 90, a = g.createLinearGradient(0, y, 0, y + l), v = rnd() > .5 ? 235 : 70; a.addColorStop(0, `rgba(${v},${v},${v},.55)`); a.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = a; g.fillRect(x, y, 1 + rnd() * 4, l) }
+    }, [1, 1]); shellRough.encoding = T.LinearEncoding;
+    ship.add(new T.Mesh(hullGeo, std({ vertexColors: true, map: shellTex, bumpMap: shellBump, bumpScale: .045, roughnessMap: shellRough, roughness: .66, metalness: .3, side: T.DoubleSide })));
     { const pts = ringAt(-166); const sh = new T.Shape(pts.map(([y, z]) => new T.Vector2(z, y))), g = new T.ShapeGeometry(sh); g.rotateY(-Math.PI / 2); const c = Batch(T); c.add(g, '#4c1b18', -166, 0, 0); ship.add(new T.Mesh(c.geo(), painted)) }
 
     /* ---------------------------------------------------------- flight deck */
@@ -210,7 +233,7 @@
     });
     const top = new T.ShapeGeometry(new T.Shape(DECK.map(p => new T.Vector2(p[0], p[1])))); top.rotateX(Math.PI / 2);
     { const P = top.attributes.position, uv = top.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, (P.getX(i) + 175) / 350, 1 - (P.getZ(i) + 50) / 100); const N = top.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0) }
-    const topM = new T.Mesh(top, std({ map: deckTex, roughness: .92, metalness: 0, side: T.BackSide })); topM.position.y = 20; topM.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=-normalize(vNormal);vec3 geometryNormal=normal;') }; outside.add(topM);
+    const topM = new T.Mesh(top, std({ map: deckTex, roughness: .92, metalness: 0, side: T.BackSide })); topM.position.y = 20; topM.material.onBeforeCompile = wearShader('nonskid', s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=-normalize(vNormal);vec3 geometryNormal=normal;') }); outside.add(topM);
 
     const S = Batch(T), D = Batch(T), G = Batch(T); // structure, detail, lamps
     const zEdge = (x, side) => { let best = 0; DECK.forEach((p, i) => { const q = DECK[(i + 1) % DECK.length]; if (Math.abs(q[0] - p[0]) < .01) return; if ((x - p[0]) * (x - q[0]) <= 0) { const z = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); if (z * side > 0) best = Math.max(best, Math.abs(z)) } }); return best };
@@ -242,7 +265,11 @@
     const radar = new T.Mesh(new T.BoxGeometry(7, 1.5, .5), std({ color: '#4f5b60', roughness: .5, metalness: .4 })); radar.position.set(-43, 68, 31); outside.add(radar);
     { const t = tex(256, 160, (g, w, h) => { g.font = '900 170px Archivo,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('78', w / 2, h / 2 + 8) }); for (const [z, r] of [[26.4, Math.PI], [35.6, 0]]) { const m = new T.Mesh(new T.PlaneGeometry(8, 5), new T.MeshBasicMaterial({ map: t, transparent: true, color: '#cfe0dc' })); m.position.set(-47, 25.6, z + (r ? -.06 : .06)); m.rotation.y = r; outside.add(m) } }
     // jet blast deflectors, arresting wires
-    for (const [x, z, r] of [[57, -4.6, 0], [57, 8, 0], [-62, -37, .1]]) { S.box(.35, 5, 9, '#6a767b', x, 21.7, z, 0, r, .8); D.box(2.6, .2, 8, '#3a4449', x - 1.6, 20.9, z, 0, r, -.5); for (const k of [-3, 0, 3]) D.box(.4, 5, .12, '#2c3539', x + .04, 21.7, z + k, 0, r, .8) }
+    // jet blast deflectors: an instanced set of their own (hinge at the local origin, panel leaning aft) so the
+    // Blender model can replace the plain slabs
+    const JBDS = [[57, -4.6, 0], [57, 8, 0], [-62, -37, .1]];
+    const jbdGeo = (() => { const B = Batch(T); B.box(.35, 5, 9, '#6a767b', -1.8, 1.7, 0, 0, 0, .8); B.box(2.6, .2, 8, '#3a4449', -3.4, .9, 0, 0, 0, -.5); for (const k of [-3, 0, 3]) B.box(.4, 5, .12, '#2c3539', -1.76, 1.7, k, 0, 0, .8); return B.geo() })();
+    const jbdSet = (() => { const m = new T.InstancedMesh(jbdGeo, painted, JBDS.length), o = new T.Object3D(); JBDS.forEach(([x, z, r], i) => { o.position.set(x + 1.8 * Math.cos(r), 20, z - 1.8 * Math.sin(r)); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; outside.add(m); return m })();
     for (let i = 0; i < 3; i++) { const x = -128 + i * 13, z = -6 - (x + 166) * .17; S.cyl(.09, .09, 24, '#c2c8c6', x, 20.14, z, Math.PI / 2, 0, -.17 * 1, 6) }
 
     /* ---------------------------------------------------------- aircraft (generic) */
@@ -262,7 +289,8 @@
       }
       B.box(.12, 1.4, .12, '#c8ced0', 5, .85, 0); B.cyl(.3, .3, .34, '#14181a', 5, .3, 0, Math.PI / 2); return B.geo();
     };
-    const jets = (parent, geo, list) => { const m = new T.InstancedMesh(geo, painted, list.length), o = new T.Object3D(); list.forEach(([x, y, z, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; parent.add(m); return m };
+    const JETSETS = []; // every instanced jet set, so the Blender-built models can replace the procedural shape
+    const jets = (parent, geo, list) => { const m = new T.InstancedMesh(geo, painted, list.length), o = new T.Object3D(); JETSETS.push({ m, folded: geo === JF }); list.forEach(([x, y, z, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; parent.add(m); return m };
     const JO = jetGeo(false), JF = jetGeo(true);
     const deckF = [[-122, 23, -2.3], [-108, 24, -2.3], [-94, 24.5, -2.3], [-80, 25, -2.3], [-8, 25, -2.2], [6, 26, -2.2], [20, 27, -2.2], [80, 27, 2.6], [94, 27, 2.6], [108, 25, 2.6], [120, 22, 2.6], [-152, 21, 1.5], [-140, 21, 1.6], [24, 13, 2.8]].map(([x, z, r]) => [x, 20, z, r]), deckO = [[74, 20, -4.6, .02], [73, 20, 8, 0], [-26, 20, -33.5, .1]];
     jets(outside, JF, deckF); jets(outside, JO, deckO);
@@ -271,7 +299,10 @@
       hangar.userData.blob = (parent, list, sx, sz) => { const g = new T.PlaneGeometry(sx, sz); g.rotateX(-Math.PI / 2); const m = new T.InstancedMesh(g, mt, list.length), o = new T.Object3D(); list.forEach(([x, y, z, r], i) => { o.position.set(x, y + .04, z); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; parent.add(m) };
     }
     const blob = hangar.userData.blob; blob(outside, deckF.concat(deckO), 19, 9); blob(outside, [[-45, 20, 31, 0]], 40, 17);
-    for (const [x, z, r] of [[-62, 20, .3], [66, 19, .5], [34, 14, 0], [-30, 21, .1]]) { D.box(3.6, .9, 1.9, '#c79a28', x, 20.8, z, 0, r); D.box(1, .7, 1.5, '#22292c', x - .9, 21.5, z, 0, r); for (const k of [-1.1, 1.1]) D.cyl(.42, .42, 2.1, '#101314', x + k * Math.cos(r), 20.42, z - k * Math.sin(r), Math.PI / 2, 0, -r) }
+    // tow tractors: their own instanced set (not part of the detail batch) so the Blender model can take over
+    const TUGS = [[-62, 20, .3], [66, 19, .5], [34, 14, 0], [-30, 21, .1]];
+    const tugGeo = (() => { const B = Batch(T); B.box(3.6, .9, 1.9, '#c79a28', 0, .8, 0); B.box(1, .7, 1.5, '#22292c', -.9, 1.5, 0); for (const k of [-1.1, 1.1]) B.cyl(.42, .42, 2.1, '#101314', k, .42, 0, Math.PI / 2); return B.geo() })();
+    const tugSet = (() => { const m = new T.InstancedMesh(tugGeo, painted, TUGS.length), o = new T.Object3D(); TUGS.forEach(([x, z, r], i) => { o.position.set(x, 20, z); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.frustumCulled = false; outside.add(m); return m })();
 
     /* ---------------------------------------------------------- crew */
     const manGeo = (() => { const B = Batch(T); for (const s of [-1, 1]) { B.cyl(.1, .085, .82, '#1c2733', 0, .41, s * .11, 0, 0, 0, 8); B.cyl(.06, .055, .6, '#fff', .06, 1.14, s * .27, 0, 0, -.25, 8); B.box(.28, .1, .13, '#0c0f11', .04, .05, s * .11) } B.cyl(.21, .17, .66, '#fff', 0, 1.13, 0, 0, 0, 0, 12); B.add(new T.SphereGeometry(.125, 12, 10), '#b98d70', .01, 1.6, 0); B.add(new T.SphereGeometry(.15, 12, 8, 0, 7, 0, 1.7), '#fff', -.01, 1.63, 0); return B.geo() })();
@@ -427,7 +458,29 @@
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('sz', new T.Float32BufferAttribute(s, 1));
       const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...U, px: snow.material.uniforms.px, map: { value: glowT }, vh: { value: 800 } }, vertexShader: 'attribute vec3 color;attribute float sz;uniform float vh,px,dawn;varying vec3 vC;void main(){vC=color*(1.-dawn*.45);vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=max(3.*px,sz*vh*projectionMatrix[1][1]*.5/-m.z);gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform sampler2D map;varying vec3 vC;void main(){gl_FragColor=vec4(vC*texture2D(map,gl_PointCoord).a,1.);}' })); m.frustumCulled = false; outside.add(m); outside.userData.lights = m }
 
+    /* ---------------------------------------------------------- Blender-built aircraft
+     * tools/blender/build_assets.py makes a generic strike fighter (spread and folded) with baked ambient
+     * occlusion and weathering. When the loader and files are there, they replace the procedural jets in
+     * place: same origin on the deck, nose toward +X. Without them the procedural jets stay. */
+    if (T.GLTFLoader) {
+      const ld = new T.GLTFLoader(), get = n => new Promise((res, rej) => ld.load(models + n + '.glb?v=1', g => {
+        let mesh = null; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o });
+        if (!mesh) return rej(new Error('no mesh in ' + n));
+        const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mat = mesh.material;
+        mat.side = T.FrontSide; mat.envMapIntensity = .85; ['map', 'roughnessMap', 'aoMap'].forEach(k => { if (mat[k]) mat[k].anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()) });
+        res({ geo, mat }) }, undefined, rej));
+      get('blast_deflector').then(k => { jbdSet.geometry = k.geo; jbdSet.material = k.mat; jbdGeo.dispose() }).catch(e => console.warn('[journey] blast deflector not loaded', e));
+      get('tow_tractor').then(k => { tugSet.geometry = k.geo; tugSet.material = k.mat; tugGeo.dispose() }).catch(e => console.warn('[journey] tow tractor not loaded', e));
+      Promise.all([get('strike_fighter'), get('strike_fighter_folded')]).then(([open, fold]) => {
+        JETSETS.forEach(({ m, folded }) => { const k = folded ? fold : open; m.geometry = k.geo; m.material = k.mat });
+        JO.dispose(); JF.dispose();
+      }).catch(e => console.warn('[journey] detail aircraft not loaded; procedural jets kept', e));
+    }
+
     /* ---------------------------------------------------------- one frame */
+    // No shadow maps here, on purpose: the journey is a night scene lit by deck floodlights and a grazing sun, and a
+    // sun shadow map was tested (Dec 30) and changed almost no pixels while doubling draw calls. Contact darkness comes from baked AO.
+    const proj = { x: 0, y: 0, on: false }; // project() fills this one object, every frame
     const st = { p: [0, 0, 0], t: [0, 0, 0], fov: 40 }, look = new T.Vector3(), v = new T.Vector3(), air = new T.Color(), sea1 = new T.Color('#04272d').convertSRGBToLinear(), sea2 = new T.Color('#021216').convertSRGBToLinear();
     let W = 1, Hh = 1, u = 0, shiftX = 0, shiftY = 0;
     const api = {
@@ -438,7 +491,8 @@
       // How dark to draw the page cover while the camera passes through deck plating.
       get stats() { return R.info.render },
       get cover() { return smooth(3.24, 3.38, u) * (1 - smooth(3.6, 3.7, u)) },
-      project(p) { v.set(...p).project(cam); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * Hh, on: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 } },
+      // Returns the same object every call (no per-frame allocation): read it before the next call.
+      project(p) { v.fromArray(p).project(cam); proj.x = (v.x * .5 + .5) * W; proj.y = (-v.y * .5 + .5) * Hh; proj.on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; return proj },
       sources: () => [[1, .86], [3, .8], [2, .62], [5, .5]].map(([i, k]) => tips[i][Math.round((tips[i].length - 1) * k)].toArray()),
       fault: [fault.x, fault.y + .6, fault.z],
       // `time` in seconds; `mx`, `my` in -1..1 lean the view toward the pointer.
@@ -465,7 +519,8 @@
         wearU.hot.value = smooth(2.86, 3, u); laser.rotation.z = Math.sin(time * 1.3) * .5; armU.wake.value = smooth(4.3, 4.95, u); eyeU.open.value = smooth(4.8, 5.02, u) * (1 - .96 * smooth(.985, .999, Math.sin(time * .55))); linkU.on.value = smooth(5.84, 6.12, u) * 1.05; shaft.uniforms.k.value = 1 - .3 * deepK;
         R.render(sc, cam);
       },
-      dispose() { R.dispose() },
+      // Releases every geometry, material and texture this scene made, then the context.
+      dispose() { if (window.RenderCore) RenderCore.disposeTree(sc); else sc.traverse(o => { o.geometry && o.geometry.dispose() }); R.renderLists.dispose(); R.dispose(); R.forceContextLoss() },
     };
     return api;
   }
