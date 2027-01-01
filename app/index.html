@@ -1158,11 +1158,15 @@ async function sbLoad(){if(CL.sb)return CL.sb;if(!window.supabase)await loadScri
  CL.sb.auth.onAuthStateChange((ev,s)=>{CL.user=s?.user||null;if(ev==='SIGNED_OUT'){CL.profile=null;CL.st='off';cloudUnsub();acctChip();render()}});return CL.sb}
 async function cloudStart(){try{const sb=await sbLoad();const {data}=await sb.auth.getSession();if(data.session){CL.user=data.session.user;await cloudPull()}}catch(e){console.warn('cloud',e)}acctChip()}
 async function cloudPull(){const sb=CL.sb;CL.st='sync';acctChip();
- try{const [p,t,r]=await Promise.all([sb.from('profiles').select('*').eq('id',CL.user.id).maybeSingle(),sb.from('tasks').select('id,status,owner_key'),sb.from('training_records').select('*')]);
+ try{const [p,t,r,c]=await Promise.all([sb.from('profiles').select('*').eq('id',CL.user.id).maybeSingle(),sb.from('tasks').select('id,status,owner_key'),sb.from('training_records').select('*'),sb.from('contracts').select('*').order('id')]);
   const err=p.error||t.error||r.error;if(err)throw err;CL.profile=p.data;
   t.data.forEach(x=>{const k=S.tasks.find(y=>y.id===x.id);if(k){k.status=x.status;if(x.owner_key)k.owner=x.owner_key}});
   const trn={};r.data.forEach(x=>{trn[x.person_key+'|'+x.course_id]={...(x.completed_on?{done:x.completed_on}:{}),...(x.progress!=null&&!x.completed_on?{prog:x.progress}:{}),...(x.scheduled_on?{sch:x.scheduled_on}:{})}});if(r.data.length)S.trn=trn;
+  if(c.error)console.warn('contracts',c.error);else cloudCas(c.data);
   CL.st='on';CL.msg='';save();cloudSub()}catch(e){CL.st='err';CL.msg=e.message||String(e)}acctChip();render()}
+// Contracts are read-only in the shared record. Every local step adds to a contract's event log, so a longer local log means this browser has moved it on: keep that copy.
+function cloudCas(rows){rows.forEach(({system_id:sys,estimate,data,...x})=>{if(!Array.isArray(data?.ev)||!RAW.assets.some(a=>a.id===sys))return; // rows from the older, shorter seed have no event log
+ const i=RAW.cas.findIndex(y=>y.id===x.id),c={...data,...x,sys,est:+estimate};if(i<0)RAW.cas.push(c);else if(RAW.cas[i].ev.length<=c.ev.length)RAW.cas[i]=c})}
 function cloudSub(){cloudUnsub();CL.ch=CL.sb.channel('locker').on('postgres_changes',{event:'*',schema:'public',table:'tasks'},p=>{const x=p.new;const k=S.tasks.find(y=>y.id===x?.id);if(k){k.status=x.status;if(x.owner_key)k.owner=x.owner_key;render()}})
  .on('postgres_changes',{event:'*',schema:'public',table:'training_records'},p=>{const x=p.new;if(!x?.person_key)return;S.trn[x.person_key+'|'+x.course_id]={...(x.completed_on?{done:x.completed_on}:{}),...(x.progress!=null&&!x.completed_on?{prog:x.progress}:{}),...(x.scheduled_on?{sch:x.scheduled_on}:{})};render()}).subscribe()}
 function cloudUnsub(){if(CL.ch){CL.sb.removeChannel(CL.ch);CL.ch=null}}

@@ -17,4 +17,8 @@ Rules the agent follows: never pushes to `prototype-v1` or `main`, never merges,
 - [x] **Twin 2D fallback labels.** Fix overlapping labels in the 2D schematic fallback of the twin (shown when WebGL is unavailable).
 - [ ] **Split `app/index.html` into modules.** One section per PR (for example: twin, contracts, records, work requests), loaded as plain ES modules with no build step.
 - [ ] **Move sample data into seed.** Move remaining hard-coded sample data (work requests, contracts, integrations, sensors) out of `app/index.html` into `supabase/seed` as new seed data.
+  - [x] Contracts (`supabase/seed/contracts.sql`; read when signed in, the page keeps a copy for signed-out visitors)
+  - [ ] Sensors
+  - [ ] Integrations
+  - [ ] Work requests (after #12 merges, which edits them)
 - [ ] **Ongoing polish.** Graphics polish for the 3D twin and the site, richer notional content (public sources, cited), accessibility (keyboard paths, labels, contrast).
