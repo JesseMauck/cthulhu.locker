@@ -18,3 +18,5 @@ Rules the agent follows: never pushes to `prototype-v1` or `main`, never merges,
 - [ ] **Split `app/index.html` into modules.** One section per PR (for example: twin, contracts, records, work requests), loaded as plain ES modules with no build step.
 - [ ] **Move sample data into seed.** Move remaining hard-coded sample data (work requests, contracts, integrations, sensors) out of `app/index.html` into `supabase/seed` as new seed data.
 - [ ] **Ongoing polish.** Graphics polish for the 3D twin and the site, richer notional content (public sources, cited), accessibility (keyboard paths, labels, contrast).
+  - Done 2027-01-02: every screen in the app menu passes the automated WCAG 2.1 A/AA checks (axe-core) on desktop.
+  - Not yet checked: dialogs, work request detail tabs, phone layout, the marketing site, and keyboard focus inside dialogs.
