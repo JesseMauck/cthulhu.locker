@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root{color-scheme:dark;--abyss:#03080a;--hull:#0a1316;--hull2:#0e1b1f;--hull3:#13252a;--line:#1c3036;--ink:#e9f2f0;--mute:#93a7a9;--grey:#62777b;--kelp:#2fd08a;--kelp2:#1f9e68;--sea:#3a9ee6;--deep:#0f4a66;--foam:#bfe9ff;--coral:#ff6b6b;--brass:#e9bf55;--r:12px}
+:root{color-scheme:dark;--abyss:#03080a;--hull:#0a1316;--hull2:#0e1b1f;--hull3:#13252a;--line:#1c3036;--ink:#e9f2f0;--mute:#93a7a9;--grey:#7a9195;--kelp:#2fd08a;--kelp2:#1f9e68;--sea:#3a9ee6;--deep:#0f4a66;--foam:#bfe9ff;--coral:#ff6b6b;--brass:#e9bf55;--r:12px}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -150,7 +150,7 @@ details.rec[open] summary::after{transform:rotate(-135deg);top:22px}
 .btn:hover{background:var(--hull3)}
 .btn.pri{background:var(--kelp);border-color:var(--kelp);color:#03130b}
 .btn.pri:hover{background:#45e09d}
-.btn.sea{background:var(--deep);border-color:#1a6a8f}
+.btn.sea{background:var(--deep);color:var(--ink);border-color:#1a6a8f}
 .btn.sm{min-height:34px;padding:0 10px;font-size:13px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .card{background:linear-gradient(180deg,var(--hull),#081013);border:1px solid var(--line);border-radius:16px;padding:18px}
@@ -1391,7 +1391,7 @@ V.packages=()=>`<div class="head"><div><h1>Work packages</h1><p>Availability pac
 V.vendors=()=>`<div class="head"><div><h1>Vendors</h1><p>Contractor performance feeding source selection</p></div></div><div class="card"><table class="stack"><thead><tr><th>Vendor</th><th>Systems</th><th>On-time delivery</th><th>Lead time</th></tr></thead><tbody>${VEND.map(v=>`<tr><td><b>${esc(v.n)}</b><small>Rated ${v.r} / 5</small></td><td>${v.s.map(s=>esc(A(s).name)).join(', ')}</td><td style="min-width:150px">${hbar(v.on)}</td><td class="mono">${v.lead} d</td></tr>`).join('')}</tbody></table><p class="sub" style="margin-top:10px">Vendor names and ratings are sample data.</p></div>`;
 const STG=['Parse','OCR','Chunk','Embed','Index'];
 V.vault=()=>`<div class="head"><div><h1>Knowledge vault</h1><p>Manuals, MRCs, vendor publications, logs and telemetry in the local knowledge base</p></div></div>
- <div class="grid g2"><div class="drop" id="drop" tabindex="0" role="button" data-act="pick"><b>Drop documents to ingest</b><small>Manuals, MRCs, spreadsheets, photos of handwritten logs. Prototype: indexing is simulated and file contents are not read. Files stay on this device.</small><div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn pri" type="button" data-act="pick">Choose files</button><button class="btn" type="button" data-act="sampledoc">Add a sample log</button></div></div>
+ <div class="grid g2"><div class="drop" id="drop" data-act="pick"><b>Drop documents to ingest</b><small>Manuals, MRCs, spreadsheets, photos of handwritten logs. Prototype: indexing is simulated and file contents are not read. Files stay on this device.</small><div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn pri" type="button" data-act="pick">Choose files</button><button class="btn" type="button" data-act="sampledoc">Add a sample log</button></div></div>
  <div class="kpis"><div class="kpi g"><small>Sources</small><b>${S.docs.length}</b><span>${Math.round(S.docs.reduce((s,d)=>s+d.recs,0)).toLocaleString()} records</span></div><div class="kpi b"><small>Fleet tips</small><b>${S.tribal.length}</b><span>${S.tribal.filter(k=>!k.ok).length} awaiting review</span></div></div></div>
  ${logsHtml()}
  <div class="card"><h2>Corpus</h2><table class="stack"><thead><tr><th>Source</th><th>Kind</th><th>Marking</th><th>Pipeline</th></tr></thead><tbody>${S.docs.slice().reverse().map(d=>`<tr><td><b>${esc(d.n)}</b><small>${Math.round(d.recs).toLocaleString()} records</small></td><td>${esc(d.k)}</td><td>${spill(d.cls)}</td><td><div class="stages">${STG.map((s,i)=>`<span class="${i<d.st?'d':i===d.st?'a':''}">${s}</span>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>
@@ -1775,7 +1775,7 @@ function buildTwin(){
  flow([[222,4,240],[200,20,180],[180,55,112]],'#2fd08a');flow([[300,4,-110],[230,30,0],[180,55,104]],'#2fd08a');
  /* anchors */
  const anchors=[...Object.keys(TWIN_SYS).map(id=>({id,p:TWIN_SYS[id],sys:true})),...YARD.map(y=>({id:y.id,p:y.p,sys:false}))];
- const ah=$('#twanch');ah.innerHTML=anchors.map(a=>`<button class="anc ${a.sys?'':'yd'}" data-act="twsel:${a.id}" id="anc-${a.id}"><span class="lb"></span><span class="stem"></span><span class="ring"></span></button>`).join('');
+ const ah=$('#twanch');ah.innerHTML=anchors.map(a=>`<button class="anc ${a.sys?'':'yd'}" data-act="twsel:${a.id}" id="anc-${a.id}"${a.sys?'':` aria-label="${esc(YARD.find(q=>q.id===a.id).n)}"`}><span class="lb"></span><span class="stem"></span><span class="ring"></span></button>`).join('');
  ah.addEventListener('wheel',e=>{e.preventDefault();R.domElement.dispatchEvent(new WheelEvent('wheel',{deltaX:e.deltaX,deltaY:e.deltaY,deltaZ:e.deltaZ,deltaMode:e.deltaMode,clientX:e.clientX,clientY:e.clientY,ctrlKey:e.ctrlKey,bubbles:true,cancelable:true}))},{passive:false});
  const v3=new T.Vector3();
  const labels=()=>anchors.forEach(a=>{const el=$('#anc-'+a.id);if(!el)return;el.hidden=a.sys&&!S.assets.some(x=>x.id===a.id);if(el.hidden)return;if(a.sys){const s=A(a.id),l=low(s)[1];el.style.setProperty('--c',hx(l));el.querySelector('.lb').innerHTML=`<b>${esc(SHORT[a.id]||s.name)}</b> ${l}%`}else{const y=YARD.find(q=>q.id===a.id);el.querySelector('.lb').innerHTML=`<b>${esc(y.n)}</b> ${esc(y.v)}`}el.classList.toggle('sel',TW.sel===a.id)});
@@ -2105,7 +2105,7 @@ const kb=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024)
 function attHtml(r){return `<div class="wrsec"><h3>Attachments</h3><p class="sub">Photos of the fault, parts lists (Excel), test and QA forms (Word or PDF), drawings and SIDs. Files stay on this device until sync.</p>
  <div class="drop" id="wrdrop" tabindex="0" role="button" data-act="wrpick"><b>Drop files or choose</b><small>Images, Excel (.xlsx, .csv), Word (.docx), PDF, drawings</small></div>
  <div class="atts">${r.att.map(a=>`<div class="att"><div class="thumb k-${a.k}">${a.k==='img'&&ATTURL[a.id]?`<img src="${ATTURL[a.id]}" alt="">`:`<span>${esc(a.kl)}</span>`}</div><div class="am"><b title="${esc(a.n)}">${esc(a.n)}</b><small>${esc(a.kl)} · ${kb(a.s)}</small><select data-att="${a.id}" aria-label="Attachment type">${['Photo of fault','Parts list','Test form','QA form','Drawing or SID','Technical manual excerpt','Other'].map(c=>`<option ${c===a.c?'selected':''}>${c}</option>`).join('')}</select></div><button class="icon" data-act="wrattdel:${a.id}" aria-label="Remove ${esc(a.n)}">✕</button></div>`).join('')}</div></div>`}
-function partsHtml(r){return `<div class="wrsec"><h3>Parts and material</h3><div class="scroll"><table class="ptab"><thead><tr><th>NSN</th><th>Noun name</th><th>Qty</th><th>Location</th><th></th></tr></thead><tbody>${r.parts.map((p,i)=>{const m=S.mats.find(x=>x.nsn===p.nsn);return `<tr><td><input data-p="${i}:nsn" value="${esc(p.nsn)}" placeholder="0000-00-000-0000"></td><td><input data-p="${i}:n" value="${esc(p.n)}"></td><td><input data-p="${i}:q" type="number" min="1" value="${p.q}" style="width:70px"></td><td>${m?`${spill(mstat(m))}<small>ship ${m.ship} · homeport ${m.base}</small>`:'<small>Not in stock records</small>'}</td><td><button class="icon" data-act="wrpdel:${i}" aria-label="Remove part">✕</button></td></tr>`}).join('')||'<tr><td colspan="5" class="sub">No parts yet.</td></tr>'}</tbody></table></div><button class="btn sm" data-act="wrpadd">Add part</button></div>`}
+function partsHtml(r){return `<div class="wrsec"><h3>Parts and material</h3><div class="scroll"><table class="ptab"><thead><tr><th>NSN</th><th>Noun name</th><th>Qty</th><th>Location</th><th></th></tr></thead><tbody>${r.parts.map((p,i)=>{const m=S.mats.find(x=>x.nsn===p.nsn);return `<tr><td><input data-p="${i}:nsn" aria-label="Part ${i+1} NSN" value="${esc(p.nsn)}" placeholder="0000-00-000-0000"></td><td><input data-p="${i}:n" aria-label="Part ${i+1} noun name" value="${esc(p.n)}"></td><td><input data-p="${i}:q" aria-label="Part ${i+1} quantity" type="number" min="1" value="${p.q}" style="width:70px"></td><td>${m?`${spill(mstat(m))}<small>ship ${m.ship} · homeport ${m.base}</small>`:'<small>Not in stock records</small>'}</td><td><button class="icon" data-act="wrpdel:${i}" aria-label="Remove part">✕</button></td></tr>`}).join('')||'<tr><td colspan="5" class="sub">No parts yet.</td></tr>'}</tbody></table></div><button class="btn sm" data-act="wrpadd">Add part</button></div>`}
 function routeHtml(r,tid){const ch=chainOf(r),st=r.step??0;
  return `<div class="card wrroute"><h2>Routing</h2><p class="sub">${r.path==='SHIPALT'?'Configuration change: up the administrative chain to NAVSEA':'Repair work candidate: CSMP to the maintenance activity'}</p><ol class="chain">${ch.map((c,i)=>`<li class="${i<st?'d':i===st?'a':''}"><span>${i<st?'✓':i+1}</span>${esc(c)}</li>`).join('')}</ol>
  ${tid&&st<ch.length-1?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn sm pri" data-act="wra:approve:${tid}">Approve and route</button><button class="btn sm" data-act="wra:defer:${tid}">Defer</button><button class="btn sm" data-act="wra:return:${tid}">Return to originator</button></div>`:''}
@@ -2359,6 +2359,10 @@ function pubHtml(id){const p=PUB[id]||[];return p.length?`<h3>Public record</h3>
 const ROUTES=Object.keys(V);
 const route=()=>ROUTES.includes(location.hash.slice(1))?location.hash.slice(1):'bridge';
 let lastR=null;
+// Tables wider than the screen: let keyboard users focus the scroll area and pan it with the arrow keys.
+function scrollFocus(){document.querySelectorAll('#view .scroll').forEach(d=>{const on=d.scrollWidth>d.clientWidth;if(on===d.hasAttribute('tabindex'))return;
+ if(on){d.tabIndex=0;d.setAttribute('role','region');d.setAttribute('aria-label','Scrollable table')}else['tabindex','role','aria-label'].forEach(a=>d.removeAttribute(a))})}
+addEventListener('resize',scrollFocus);
 function render(){
  if(!S.trn)S.trn=seedTrn();
  tradeFix();tradeHeader();
@@ -2366,6 +2370,7 @@ function render(){
  if(TW.el&&TW.el.isConnected)$('#park').append(TW.el);
  $('#view').innerHTML=V[r]();
  const vw=$('#view');if(lastR!==r&&lastR!==null){vw.classList.remove('enter');void vw.offsetWidth;vw.classList.add('enter');setTimeout(()=>vw.classList.remove('enter'),600)}lastR=r;
+ scrollFocus();
  if(fk){const n=vw.querySelector(fk);if(n)n.focus({preventScroll:true})}
  if(r==='bridge'){const sl=$('#twinSlot');if(sl){sl.replaceWith(twinEl());TW.visible=true;twinHud();twinInit()}}else TW.visible=false;
  $('#nTasks').textContent=queueItems().length;$('#nTrn').textContent=trnGaps().length+trnItems().filter(i=>i.pri==='high').length;$('#nQueue').textContent=S.queue.length;
@@ -2495,7 +2500,7 @@ function ingest(files){files.forEach(f=>{const n=f.name.toLowerCase();const k=/\
 document.addEventListener('dragover',e=>{if(e.target.closest?.('#wrdrop'))e.preventDefault();if(e.target.closest?.('#drop')){e.preventDefault();$('#drop').classList.add('over')}});
 document.addEventListener('dragleave',e=>{if(e.target.closest?.('#drop'))$('#drop').classList.remove('over')});
 document.addEventListener('drop',e=>{if(e.target.closest?.('#wrdrop')){e.preventDefault();wrFiles(e.dataTransfer.files);return}if(e.target.closest?.('#drop')){e.preventDefault();ingest([...e.dataTransfer.files])}});
-document.addEventListener('keydown',e=>{const b=e.target.closest?.('.hot,#drop,#wrdrop');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();b.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('keydown',e=>{const b=e.target.closest?.('.hot,#wrdrop');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();b.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 
 function syncNow(){if(S.conn==='offline'||!S.queue.length)return;const n=S.queue.length,ms=S.conn==='dil'?700:300;let i=0;const tk=()=>{i++;const b=$('#syncBar');if(b)b.style.width=(i/n*100)+'%';if(i<n)return setTimeout(tk,ms);const k=S.queue.reduce((o,q)=>(o[q.k]=(o[q.k]||0)+1,o),{});S.synclog.push({t:now(),x:'Simulated push: '+Object.entries(k).map(([a,v])=>`${v} ${a.toLowerCase()}`).join(', ')+(S.conn==='dil'?' (compressed)':'')+'. No data left this device'});S.queue=[];S.cyber.sys.forEach(c=>{if(c.st==='queued')c.st='staged'});toast('Simulated sync complete');render()};setTimeout(tk,ms)}
 
